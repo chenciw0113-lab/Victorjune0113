@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>伴侣调查</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=Inter:wght@300;400;600&display=swap');
+:root{--font-title:'Noto Serif SC',serif;--font-ui:'Inter',sans-serif}
+[data-theme="cyber"]{--bg-core:#080808;--bg-glass:rgba(20,20,20,0.98);--text-main:#d4af37;--text-sub:#886622;--accent:#d4af37;--border:rgba(212,175,55,0.3);--bubble-p:rgba(212,175,55,0.1);--bubble-u:rgba(255,255,255,0.05)}
+[data-theme="sakura"]{--bg-core:#f0fff4;--bg-glass:rgba(255,255,255,0.9);--text-main:#ff8fab;--text-sub:#ffb3c6;--accent:#ff8fab;--border:rgba(255,143,171,0.4);--bubble-p:rgba(255,255,255,0.8);--bubble-u:#ffffff}
+[data-theme="warm"]{--bg-core:#fff8e1;--bg-glass:rgba(255,255,255,0.95);--text-main:#ef6c00;--text-sub:#ff9800;--accent:#ef6c00;--border:rgba(239,108,0,0.2);--bubble-p:rgba(255,224,178,0.4);--bubble-u:#ffffff}
+[data-theme="blood"]{--bg-core:#000;--bg-glass:rgba(15,0,0,0.98);--text-main:#ff0000;--text-sub:#800000;--accent:#ff0000;--border:rgba(255,0,0,0.4);--bubble-p:rgba(50,0,0,0.6);--bubble-u:rgba(30,30,30,0.8)}
+[data-theme="ocean"]{--bg-core:#001020;--bg-glass:rgba(0,20,40,0.95);--text-main:#00e5ff;--text-sub:#006064;--accent:#00e5ff;--border:rgba(0,229,255,0.3);--bubble-p:rgba(0,229,255,0.1);--bubble-u:rgba(255,255,255,0.05)}
+[data-theme="violet"]{--bg-core:#1a0033;--bg-glass:rgba(26,0,51,0.95);--text-main:#ffd700;--text-sub:#9370db;--accent:#ffd700;--border:rgba(255,215,0,0.3);--bubble-p:rgba(147,112,219,0.15);--bubble-u:rgba(255,255,255,0.05)}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg-core);color:var(--text-main);font-family:var(--font-ui);height:100vh;overflow:hidden;transition:background .5s,color .5s}
+#intro-layer{position:fixed;top:0;left:0;width:100%;height:100%;background:#000;z-index:9999;display:flex;justify-content:center;align-items:center;pointer-events:none;transition:opacity .8s}
+.vortex{position:relative;animation:vortexExpand 2.5s cubic-bezier(.19,1,.22,1) forwards}
+.v-ring{position:absolute;top:50%;left:50%;border-radius:50%;border:2px solid transparent;transform:translate(-50%,-50%)}
+.v-ring:nth-child(1){width:100px;height:100px;border-top-color:var(--accent);animation:spin 1s linear infinite}
+.v-ring:nth-child(2){width:180px;height:180px;border-left-color:var(--text-main);animation:spin 2s linear infinite reverse}
+.v-core{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:8px;height:8px;background:#fff;box-shadow:0 0 50px 20px var(--accent);animation:pulse .5s alternate infinite}
+@keyframes vortexExpand{0%{transform:scale(0);opacity:0}20%{transform:scale(1);opacity:1}80%{transform:scale(1);opacity:1}100%{transform:scale(4);opacity:0}}
+@keyframes spin{100%{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes pulse{100%{box-shadow:0 0 70px 35px var(--accent)}}
+#chapter-layer{position:fixed;top:0;left:0;width:100%;height:100%;background:var(--bg-core);z-index:8000;display:flex;flex-direction:column;justify-content:center;align-items:center;opacity:0;pointer-events:none;transition:opacity .5s}
+#chapter-text{font-family:var(--font-title);font-size:32px;font-weight:900;color:var(--text-main);white-space:nowrap;letter-spacing:5px}
+#chapter-sub{font-size:13px;color:var(--text-sub);margin-top:12px;letter-spacing:3px}
+.anim-chapter{animation:chapterSeq 2.8s ease-in-out forwards}
+@keyframes chapterSeq{0%{opacity:0;transform:translateX(-50px);filter:blur(10px)}20%{opacity:1;transform:translateX(0);filter:blur(0)}70%{opacity:1;letter-spacing:5px}100%{opacity:0;transform:scale(1.2);letter-spacing:30px;filter:blur(20px)}}
+#age-modal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.88);z-index:10000;display:none;justify-content:center;align-items:center;backdrop-filter:blur(15px)}
+#age-modal.active{display:flex}
+.age-modal-box{background:var(--bg-glass);border:2px solid var(--text-main);padding:50px 40px;text-align:center;max-width:420px;width:90%;border-radius:8px}
+.age-modal-box h2{font-family:var(--font-title);font-size:28px;color:var(--text-main);margin-bottom:15px;letter-spacing:3px}
+.age-modal-box p{font-size:14px;color:var(--text-sub);margin-bottom:35px;line-height:1.8}
+.age-btns{display:flex;gap:15px}
+.age-btns button{flex:1;padding:14px;font-family:var(--font-title);font-size:16px;cursor:pointer;border-radius:4px;transition:.3s;font-weight:bold}
+.age-yes{background:var(--text-main);color:var(--bg-core);border:2px solid var(--text-main)}
+.age-no{background:transparent;color:var(--text-main);border:2px solid var(--text-main)}
+#exit-confirm{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:9000;display:none;justify-content:center;align-items:center;backdrop-filter:blur(10px)}
+#exit-confirm.active{display:flex}
+.exit-box{background:var(--bg-glass);border:2px solid var(--text-main);padding:40px 30px;text-align:center;max-width:380px;width:90%;border-radius:8px}
+.exit-box h3{font-family:var(--font-title);font-size:20px;color:var(--text-main);margin-bottom:12px}
+.exit-box p{font-size:13px;color:var(--text-sub);margin-bottom:25px}
+.exit-btns{display:flex;gap:10px}
+.exit-btns button{flex:1;padding:12px;font-weight:bold;cursor:pointer;border-radius:4px;font-size:14px}
+#home-layer{position:fixed;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:100;transition:opacity 1s}
+.main-title{font-family:var(--font-title);font-size:56px;font-weight:900;letter-spacing:8px;color:var(--text-main);margin-bottom:5px;text-align:center}
+.sub-title{font-family:var(--font-ui);font-size:14px;letter-spacing:4px;color:var(--text-sub);text-transform:uppercase;margin-bottom:80px}
+.home-btn{background:transparent;border:2px solid var(--text-main);color:var(--text-main);padding:16px 50px;font-family:var(--font-title);font-size:18px;font-weight:bold;cursor:pointer;transition:.3s;margin-bottom:20px;min-width:240px;letter-spacing:2px}
+.home-btn:hover{background:var(--text-main);color:var(--bg-core)}
+.home-btn-sec{background:transparent;border:1px solid var(--text-sub);color:var(--text-sub);padding:14px 40px;font-family:var(--font-title);font-size:16px;cursor:pointer;transition:.3s;min-width:240px}
+.home-btn-sec:hover{border-color:var(--text-main);color:var(--text-main)}
+.settings-trigger{position:absolute;top:25px;right:25px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-sub);transition:.3s;border:none;background:none}
+.settings-trigger:hover{color:var(--text-main);transform:rotate(90deg) scale(1.1)}
+.settings-trigger svg{width:32px;height:32px}
+.music-tip{margin-top:30px;font-size:12px;color:var(--text-sub);opacity:.7;display:flex;align-items:center;gap:8px;animation:pulseTip 3s infinite ease-in-out;letter-spacing:1px}
+@keyframes pulseTip{0%,100%{opacity:.5;transform:scale(.98)}50%{opacity:.9;transform:scale(1.02)}}
+#settings-layer{position:fixed;top:0;left:0;width:100%;height:100%;background:var(--bg-core);z-index:5000;display:flex;transform:translateX(100%);transition:transform .4s cubic-bezier(.25,1,.5,1)}
+#settings-layer.active{transform:translateX(0)}
+.sidebar{width:90px;background:var(--bg-glass);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;padding-top:40px;gap:15px;overflow-y:auto}
+.nav-item{width:60px;height:55px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:12px;color:var(--text-sub);cursor:pointer;transition:.3s;font-size:11px;font-weight:bold;border:1px solid transparent;gap:3px}
+.nav-item.active{background:var(--text-main);color:var(--bg-core)}
+.content-panel{flex:1;padding:40px;overflow-y:auto;position:relative}
+.close-btn{position:absolute;top:20px;right:20px;font-size:14px;font-weight:bold;cursor:pointer;color:var(--text-sub);border:1px solid var(--border);padding:5px 10px;border-radius:4px}
+.tab{display:none;animation:fadeIn .4s}
+.tab.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.input-group{margin-bottom:25px}
+.label{display:block;font-size:13px;color:var(--text-main);margin-bottom:8px;font-weight:bold;opacity:.8}
+.input-field,select,textarea{width:100%;padding:14px;background:rgba(255,255,255,.05);border:1px solid var(--border);color:var(--text-main);border-radius:4px;outline:none;font-family:inherit;transition:.3s;font-size:15px}
+.input-field:focus{border-color:var(--text-main);background:rgba(255,255,255,.1)}
+option{background:var(--bg-core);color:var(--text-main)}
+.age-warning{font-size:12px;color:#ff4d4d;margin-top:5px;display:block;font-weight:bold;letter-spacing:1px}
+.action-btn{width:100%;padding:14px;background:var(--text-main);color:var(--bg-core);border:none;border-radius:4px;font-weight:bold;cursor:pointer;transition:.3s;font-size:15px}
+.action-btn:hover{opacity:.9}
+.action-btn.secondary{background:transparent;border:1px solid var(--text-main);color:var(--text-main)}
+.action-btn:disabled{opacity:.4;cursor:not-allowed}
+.partner-list{display:flex;flex-direction:column;gap:10px;margin-bottom:20px}
+.partner-item{display:flex;align-items:center;padding:15px;border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:.3s;gap:12px}
+.partner-item.selected{border-color:var(--text-main);background:rgba(255,255,255,.05)}
+.p-avatar-small{width:50px;height:50px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold;flex-shrink:0;overflow:hidden}
+.p-avatar-small img{width:100%;height:100%;object-fit:cover}
+.p-info{flex:1}
+.p-name{font-weight:bold;font-size:16px;color:var(--text-main)}
+.p-desc{font-size:12px;color:var(--text-sub)}
+.p-actions{display:flex;gap:6px;flex-shrink:0}
+.p-act-btn{font-size:11px;padding:4px 8px;border-radius:4px;cursor:pointer;font-weight:bold}
+.p-edit{color:var(--text-main);border:1px solid var(--text-main)}
+.p-del{color:#ff4d4d;border:1px solid #ff4d4d}
+.theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.theme-card{padding:25px;border:1px solid var(--border);cursor:pointer;text-align:center;transition:.3s;border-radius:8px;font-weight:bold;font-size:15px}
+.theme-card.selected{border-width:3px}
+.toggle-row{display:flex;justify-content:space-between;align-items:center;padding:15px 0;border-bottom:1px solid var(--border)}
+.toggle-label{font-size:14px;color:var(--text-main);font-weight:bold}
+.toggle-switch{width:50px;height:26px;background:var(--border);border-radius:13px;position:relative;cursor:pointer;transition:.3s}
+.toggle-switch.on{background:var(--text-main)}
+.toggle-switch::after{content:'';position:absolute;width:22px;height:22px;background:var(--bg-core);border-radius:50%;top:2px;left:2px;transition:.3s}
+.toggle-switch.on::after{left:26px}
+#fullscreen-editor{position:fixed;top:0;left:0;width:100%;height:100%;background:var(--bg-core);z-index:6000;display:none;flex-direction:column;padding:20px}
+#fullscreen-editor.active{display:flex}
+#fs-textarea{flex:1;background:transparent;border:none;color:var(--text-main);font-size:16px;line-height:1.6;resize:none;outline:none}
+.expand-btn{display:inline-block;font-size:12px;color:var(--text-main);cursor:pointer;margin-top:5px;text-decoration:underline;opacity:.8}
+.avatar-box{width:100px;height:100px;border-radius:50%;border:2px dashed var(--border);margin:0 auto 20px;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;color:var(--text-sub);font-size:13px}
+.avatar-box img{width:100%;height:100%;object-fit:cover}
+.q-manage-item{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid var(--border);font-size:13px}
+.q-manage-item .q-text{flex:1;color:var(--text-main);line-height:1.4}
+.q-manage-item .q-custom-tag{font-size:10px;color:var(--accent);border:1px solid var(--accent);padding:1px 5px;border-radius:3px;flex-shrink:0}
+.q-weight-ctrl{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.q-weight-ctrl span{font-size:12px;color:var(--text-sub);min-width:18px;text-align:center}
+.q-weight-btn{width:22px;height:22px;border:1px solid var(--border);background:none;color:var(--text-main);cursor:pointer;border-radius:4px;font-size:14px;display:flex;align-items:center;justify-content:center}
+.q-del-btn{font-size:11px;color:#ff4d4d;cursor:pointer;border:1px solid #ff4d4d;padding:2px 6px;border-radius:3px;flex-shrink:0}
+#game-layer{position:fixed;top:0;left:0;width:100%;height:100%;display:none;flex-direction:column;background:var(--bg-core);z-index:200}
+.game-header{height:56px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 15px;background:var(--bg-glass);backdrop-filter:blur(10px);flex-shrink:0}
+.game-header-left{display:flex;align-items:center;gap:10px}
+.game-exit{font-size:12px;color:var(--text-sub);cursor:pointer;border:1px solid var(--border);padding:4px 10px;border-radius:4px;transition:.3s}
+.game-exit:hover{color:var(--text-main);border-color:var(--text-main)}
+.game-header-title{font-family:var(--font-title);color:var(--text-main);letter-spacing:2px;font-weight:bold;font-size:15px}
+.game-header-right{display:flex;align-items:center;gap:12px}
+.compat-meter{display:flex;align-items:center;gap:6px}
+.compat-ring{width:36px;height:36px;position:relative}
+.compat-ring svg{width:36px;height:36px;transform:rotate(-90deg)}
+.compat-ring circle{fill:none;stroke-width:3}
+.compat-ring .bg{stroke:var(--border)}
+.compat-ring .fg{stroke:var(--text-main);stroke-linecap:round;transition:stroke-dashoffset .8s ease}
+.compat-val{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:10px;font-weight:bold;color:var(--text-main)}
+.chat-area{flex:1;overflow-y:auto;padding:20px;padding-bottom:220px;scroll-behavior:smooth}
+.msg{display:flex;gap:12px;margin-bottom:20px;opacity:0;animation:slideUp .4s forwards}
+.msg.user{flex-direction:row-reverse}
+.msg-avatar{width:42px;height:42px;border-radius:50%;border:1px solid var(--text-main);flex-shrink:0;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:15px;overflow:hidden}
+.msg-avatar img{width:100%;height:100%;object-fit:cover}
+.msg-bubble{max-width:80%;padding:12px 15px;border-radius:6px;font-size:15px;line-height:1.6;position:relative;word-wrap:break-word;white-space:pre-wrap}
+.msg.partner .msg-bubble{background:var(--bubble-p);color:var(--text-main);border-left:2px solid var(--text-main)}
+.msg.user .msg-bubble{background:var(--bubble-u);color:var(--text-main);border-right:2px solid var(--text-main);text-align:right}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.score-tag{font-size:26px;font-weight:900;font-family:var(--font-title);margin-bottom:2px;transition:color .3s}
+.score-low{color:#ff4d4d}.score-mid{color:#ff9800}.score-high{color:#4caf50}.score-perfect{color:var(--text-main)}
+.conflict-flash{animation:conflictPulse .6s ease}
+@keyframes conflictPulse{0%,100%{box-shadow:none}50%{box-shadow:0 0 30px rgba(255,0,0,.3)}}
+.typing-indicator{display:flex;gap:12px;margin-bottom:20px;opacity:0;animation:slideUp .3s forwards}
+.typing-dots{display:flex;gap:5px;align-items:center;padding:12px 18px;background:var(--bubble-p);border-left:2px solid var(--text-main);border-radius:6px}
+.typing-dots span{width:7px;height:7px;border-radius:50%;background:var(--text-main);animation:dotBounce 1.4s infinite ease-in-out}
+.typing-dots span:nth-child(1){animation-delay:0s}
+.typing-dots span:nth-child(2){animation-delay:.2s}
+.typing-dots span:nth-child(3){animation-delay:.4s}
+@keyframes dotBounce{0%,80%,100%{transform:scale(.6);opacity:.4}40%{transform:scale(1);opacity:1}}
+.question-card{text-align:center;margin:30px auto 20px;padding:25px 20px;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.02);max-width:400px;animation:fadeIn .5s forwards}
+.q-part-label{font-size:11px;opacity:.5;letter-spacing:3px;margin-bottom:8px;text-transform:uppercase}
+.q-title{font-size:20px;font-weight:900;font-family:var(--font-title);letter-spacing:2px}
+.q-progress{margin-top:12px;display:flex;gap:4px;justify-content:center}
+.q-dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:.3s}
+.q-dot.done{background:var(--text-main)}
+.q-dot.current{background:var(--text-main);box-shadow:0 0 8px var(--text-main)}
+.dock{padding:15px 20px;background:var(--bg-glass);border-top:1px solid var(--border);position:fixed;bottom:0;left:0;width:100%;transform:translateY(110%);transition:transform .4s cubic-bezier(.175,.885,.32,1.275);z-index:300;max-height:55vh;overflow-y:auto}
+.dock.active{transform:translateY(0)}
+.quick-replies{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.quick-reply{padding:6px 14px;border:1px solid var(--border);border-radius:20px;font-size:13px;color:var(--text-main);cursor:pointer;transition:.3s;background:rgba(255,255,255,.03)}
+.quick-reply:hover,.quick-reply.active{background:var(--text-main);color:var(--bg-core);border-color:var(--text-main)}
+.slider-header{display:flex;justify-content:space-between;margin-bottom:8px;font-size:12px;color:var(--text-main);align-items:center}
+.slider-val{font-size:22px;color:var(--text-main);font-weight:bold;transition:color .3s}
+input[type=range]{width:100%;-webkit-appearance:none;height:3px;background:var(--text-sub);margin-bottom:12px;border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--text-main);cursor:pointer}
+.skip-link{text-align:center;margin-top:8px}
+.skip-link span{font-size:12px;color:var(--text-sub);cursor:pointer;text-decoration:underline}
+.skip-link span:hover{color:var(--text-main)}
+#report-layer{position:fixed;top:0;left:0;width:100%;height:100%;background:var(--bg-core);z-index:400;display:none;flex-direction:column;overflow-y:auto}
+#report-layer.active{display:flex}
+.report-content{padding:40px 20px;max-width:500px;margin:0 auto;width:100%}
+.report-title{font-family:var(--font-title);font-size:28px;font-weight:900;text-align:center;margin-bottom:30px;color:var(--text-main)}
+.report-big-num{font-size:72px;font-weight:900;text-align:center;font-family:var(--font-title);color:var(--text-main)}
+.report-big-label{text-align:center;font-size:14px;color:var(--text-sub);margin-bottom:20px;letter-spacing:3px}
+.report-bar-group{margin-bottom:15px}
+.report-bar-label{display:flex;justify-content:space-between;font-size:13px;color:var(--text-main);margin-bottom:5px}
+.report-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.report-bar-fill{height:100%;background:var(--text-main);border-radius:3px;transition:width 1.5s ease;width:0}
+.report-text{margin-top:25px;padding:20px;border:1px solid var(--border);border-radius:8px;font-size:14px;line-height:1.8;color:var(--text-main);white-space:pre-wrap;min-height:80px}
+.report-actions{margin-top:25px;display:flex;gap:10px;flex-direction:column}
+#history-layer{position:fixed;top:0;left:0;width:100%;height:100%;background:var(--bg-core);z-index:200;display:none;flex-direction:column}
+.history-header{padding:20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--bg-glass)}
+.history-list{flex:1;overflow-y:auto;padding:20px}
+.history-card{background:rgba(255,255,255,.03);border:1px solid var(--border);padding:20px;border-radius:8px;margin-bottom:20px}
+.h-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.h-meta-left{display:flex;align-items:center;gap:10px}
+.h-avatar-tiny{width:28px;height:28px;border-radius:50%;object-fit:cover;background:var(--border)}
+.h-content{font-size:14px;line-height:1.6;color:var(--text-main);white-space:pre-wrap}
+.h-compat-badge{font-size:12px;padding:3px 10px;border-radius:12px;background:var(--text-main);color:var(--bg-core);font-weight:bold}
+#toast{position:fixed;top:30px;left:50%;transform:translateX(-50%);padding:10px 25px;background:var(--bg-glass);border:1px solid var(--text-main);color:var(--text-main);border-radius:4px;opacity:0;pointer-events:none;transition:.3s;z-index:99999;font-size:14px;backdrop-filter:blur(10px);font-weight:bold}
+#toast.show{opacity:1;top:60px}
+.creator-tag{margin-top:20px;padding:15px;border:1px solid var(--border);border-radius:8px;text-align:center;font-size:13px;color:var(--text-sub);line-height:1.8}
+.creator-tag span{color:var(--text-main);font-weight:bold;font-size:15px}
+@media(max-width:600px){.main-title{font-size:36px;letter-spacing:4px}.sidebar{width:70px}.nav-item{width:50px;height:48px;font-size:9px}.content-panel{padding:20px;padding-top:50px}.msg-bubble{max-width:85%;font-size:14px}#chapter-text{font-size:22px}.age-modal-box{padding:35px 25px}.age-modal-box h2{font-size:22px}.game-header-title{font-size:13px}.report-big-num{font-size:56px}.q-manage-item{font-size:12px}}
+</style>
+</head>
+<body data-theme="cyber">
+<div id="intro-layer"><div class="vortex"><div class="v-ring"></div><div class="v-ring"></div><div class="v-core"></div></div></div>
+<div id="age-modal"><div class="age-modal-box"><h2 id="t-age-title">年龄确认</h2><p id="t-age-desc">本应用包含成人内容<br>请确认您已年满18周岁</p><div class="age-btns"><button class="age-yes" id="t-age-yes" onclick="confirmAge(true)">是，已满18岁</button><button class="age-no" id="t-age-no" onclick="confirmAge(false)">否，未满18岁</button></div></div></div>
+<div id="chapter-layer"><div id="chapter-text"></div><div id="chapter-sub"></div></div>
+<div id="exit-confirm"><div class="exit-box"><h3 id="t-exit-title">确认退出</h3><p id="t-exit-desc">退出后当前调查进度将丢失</p><div class="exit-btns"><button class="age-yes" id="t-exit-yes" onclick="doExit()">确认退出</button><button class="age-no" id="t-exit-no" onclick="cancelExit()">继续调查</button></div></div></div>
+<div id="home-layer">
+<div class="settings-trigger" onclick="openSettings()"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg></div>
+<h1 class="main-title" id="t-title">伴侣调查</h1>
+<h2 class="sub-title" id="t-subtitle">SOUL SURVEY</h2>
+<button class="home-btn" id="t-start" onclick="startGame()">开始调查</button>
+<button class="home-btn-sec" id="t-history-btn" onclick="showHistory()">查看回忆</button>
+<div class="music-tip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg><span id="t-music-tip">建议佩戴耳机并播放您喜欢的氛围音乐进行游玩</span></div>
+</div>
+<div id="settings-layer">
+<div class="sidebar">
+<div class="nav-item active" onclick="switchTab('api',this)" id="t-nav-api">API</div>
+<div class="nav-item" onclick="switchTab('partner',this)" id="t-nav-partner">伴侣</div>
+<div class="nav-item" onclick="switchTab('me',this)" id="t-nav-me">我的</div>
+<div class="nav-item" onclick="switchTab('questions',this)" id="t-nav-questions">题库</div>
+<div class="nav-item" onclick="switchTab('theme',this)" id="t-nav-theme">主题</div>
+<div class="nav-item" onclick="switchTab('data',this)" id="t-nav-data">数据</div>
+<div style="margin-top:auto;padding:15px 0 20px;text-align:center;font-size:9px;color:var(--text-sub);opacity:.5;line-height:1.8;">Created by<br><span style="font-size:11px;font-weight:bold;opacity:.9;">似雪</span></div>
+</div>
+<div class="content-panel">
+<div class="close-btn" onclick="closeSettings()">CLOSE</div>
+<div id="tab-api" class="tab active">
+<h3 style="color:var(--text-main);margin-bottom:20px;" id="t-api-h">接口设置</h3>
+<div class="input-group"><span class="label" id="t-api-url-l">接口地址</span><input type="text" id="api-url" class="input-field" placeholder="https://api.openai.com/v1"></div>
+<div class="input-group"><span class="label" id="t-api-key-l">密钥</span><input type="password" id="api-key" class="input-field" placeholder="sk-..."></div>
+<div style="display:flex;gap:10px;margin-bottom:15px;"><button class="action-btn secondary" id="fetch-btn" onclick="fetchModels()">拉取模型列表</button><button class="action-btn secondary" id="test-conn-btn" onclick="testConnection()">测试连接</button></div>
+<div class="input-group"><span class="label" id="t-model-l">选择模型</span><select id="model-select" class="input-field"><option value="">请先拉取...</option></select></div>
+<button class="action-btn" onclick="saveApiConfig()" id="t-save-api">保存配置</button>
+</div>
+<div id="tab-partner" class="tab">
+<h3 style="color:var(--text-main);margin-bottom:20px;" id="t-partner-h">伴侣列表</h3>
+<div id="partner-list-container" class="partner-list"></div>
+<button class="action-btn secondary" onclick="showPartnerForm()" id="t-add-partner">添加新伴侣</button>
+<div id="partner-form" style="display:none;margin-top:20px;padding-top:20px;border-top:1px dashed var(--border);">
+<h4 id="partner-form-title" style="margin-bottom:15px;color:var(--text-main);">添加新伴侣</h4>
+<div class="avatar-box" onclick="document.getElementById('p-file').click()"><img id="p-img" src="" style="display:none;"><span id="p-img-label">上传头像</span></div>
+<input type="file" id="p-file" hidden accept="image/*" onchange="loadImg(this,'p')">
+<div class="input-group"><span class="label">姓名</span><input type="text" id="p-name" class="input-field"></div>
+<div class="input-group"><span class="label">年龄</span><input type="number" id="p-age" class="input-field" min="18"><span class="age-warning">禁止填写18岁以下</span></div>
+<div class="input-group"><span class="label">性别</span><select id="p-gender" class="input-field"><option value="男">男</option><option value="女">女</option><option value="双性(心理女)">双性(心理女)</option><option value="双性(心理男)">双性(心理男)</option></select></div>
+<div class="input-group"><span class="label">体位偏好</span><select id="p-pos" class="input-field"><option value="上">上(Top)</option><option value="下">下(Bottom)</option></select></div>
+<div class="input-group"><span class="label">Ta对你的称呼</span><input type="text" id="p-nickname" class="input-field" placeholder="宝贝/亲爱的/老公/老婆..."><span style="font-size:11px;color:var(--text-sub);margin-top:4px;display:block;">伴侣在对话中固定用此称呼叫你（必填）</span></div>
+<div class="input-group"><span class="label">人设/简介</span><textarea id="p-bio" class="input-field" rows="3"></textarea><span class="expand-btn" onclick="openFullEditor('p-bio')">全屏撰写</span></div>
+<div style="display:flex;gap:10px;"><button class="action-btn" onclick="savePartner()">保存</button><button class="action-btn secondary" onclick="hidePartnerForm()">取消</button></div>
+</div>
+</div>
+<div id="tab-me" class="tab">
+<h3 style="color:var(--text-main);margin-bottom:20px;" id="t-me-h">我的资料</h3>
+<div class="avatar-box" onclick="document.getElementById('my-file').click()"><img id="my-img" src="" style="display:none;"><span id="my-img-label">上传头像</span></div>
+<input type="file" id="my-file" hidden accept="image/*" onchange="loadImg(this,'my')">
+<div class="input-group"><span class="label">姓名</span><input type="text" id="my-name" class="input-field"></div>
+<div class="input-group"><span class="label">年龄</span><input type="number" id="my-age" class="input-field" min="18"><span class="age-warning">禁止填写18岁以下</span></div>
+<div class="input-group"><span class="label">性别</span><select id="my-gender" class="input-field"><option value="女" selected>女</option><option value="男">男</option><option value="双性(心理女)">双性(心理女)</option><option value="双性(心理男)">双性(心理男)</option></select></div>
+<div class="input-group"><span class="label">体位偏好</span><select id="my-pos" class="input-field"><option value="下">下(Bottom)</option><option value="上">上(Top)</option></select></div>
+<button class="action-btn" onclick="saveMyProfile()">保存我的资料</button>
+</div>
+<div id="tab-questions" class="tab">
+<h3 style="color:var(--text-main);margin-bottom:20px;" id="t-q-h">题库管理</h3>
+<div class="input-group"><span class="label" id="t-select-part-l">选择部分</span><select id="q-part-select" class="input-field" onchange="renderQuestionManager()"><option value="1">第一部分：体位</option><option value="2">第二部分：爱抚与互动</option><option value="3">第三部分：地点</option><option value="4">第四部分：幻想与边界</option></select></div>
+<div id="question-manager-list" style="max-height:40vh;overflow-y:auto;margin-bottom:15px;"></div>
+<div style="padding-top:15px;border-top:1px dashed var(--border);"><h4 style="color:var(--text-main);margin-bottom:10px;" id="t-add-custom-h">添加自定义题目</h4><div style="display:flex;gap:10px;"><input type="text" id="custom-q-input" class="input-field" placeholder="输入新题目..." style="flex:1;"><button class="action-btn" style="width:auto;padding:10px 20px;" onclick="addCustomQuestion()">添加</button></div></div>
+</div>
+<div id="tab-theme" class="tab">
+<h3 style="color:var(--text-main);margin-bottom:20px;" id="t-theme-h">视觉与体验</h3>
+<div class="toggle-row"><span class="toggle-label" id="t-intro-l">开场动画</span><div class="toggle-switch" id="toggle-intro" onclick="toggleIntro()"></div></div>
+<div class="toggle-row" style="border-bottom:none;padding-bottom:0;"><span class="toggle-label" id="t-lang-l">语言</span><select id="lang-select" class="input-field" style="width:auto;min-width:140px;" onchange="changeLang(this.value)"><option value="zh">中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ms">Bahasa Melayu</option><option value="ko">한국어</option></select></div>
+<h3 style="color:var(--text-main);margin:25px 0 20px;">主题风格</h3>
+<div class="theme-grid">
+<div class="theme-card" onclick="setTheme('cyber',this)" style="background:#080808;color:#d4af37;border-color:#d4af37">赛博黑金</div>
+<div class="theme-card" onclick="setTheme('sakura',this)" style="background:#f0fff4;color:#ff8fab;border-color:#ff8fab">落樱甜心</div>
+<div class="theme-card" onclick="setTheme('warm',this)" style="background:#fff8e1;color:#ef6c00;border-color:#ef6c00">暖阳橙光</div>
+<div class="theme-card" onclick="setTheme('blood',this)" style="background:#000;color:#ff0000;border-color:#ff0000">血色盛宴</div>
+<div class="theme-card" onclick="setTheme('ocean',this)" style="background:#001020;color:#00e5ff;border-color:#00e5ff">深海幽蓝</div>
+<div class="theme-card" onclick="setTheme('violet',this)" style="background:#1a0033;color:#ffd700;border-color:#ffd700">紫金夜宴</div>
+</div>
+</div>
+<div id="tab-data" class="tab">
+<h3 style="color:var(--text-main);margin-bottom:20px;" id="t-data-h">数据安全</h3>
+<p style="font-size:13px;color:var(--text-sub);margin-bottom:20px;line-height:1.6;" id="t-data-desc">您的所有数据均存储在本地浏览器中。请定期导出备份。</p>
+<button class="action-btn" onclick="exportData()" id="t-export-btn" style="margin-bottom:15px;">导出完整备份 (.json)</button>
+<button class="action-btn secondary" onclick="document.getElementById('import-file').click()" id="t-import-btn" style="margin-bottom:20px;">从文件恢复</button>
+<input type="file" id="import-file" hidden accept=".json" onchange="importData(this)">
+<div class="creator-tag">创作者 / Creator<br><span>似雪</span></div>
+</div>
+</div>
+</div>
+<div id="fullscreen-editor"><div style="display:flex;justify-content:space-between;margin-bottom:20px;"><span style="color:var(--text-main);font-weight:bold;">全屏编辑</span><span style="cursor:pointer;color:var(--text-main);font-weight:bold;" onclick="closeFullEditor()">完成</span></div><textarea id="fs-textarea"></textarea></div>
+<div id="game-layer">
+<div class="game-header"><div class="game-header-left"><span class="game-exit" id="t-game-exit" onclick="tryExit()">退出</span><span class="game-header-title" id="game-header-text">SOUL LINK</span></div><div class="game-header-right"><div class="compat-meter"><div class="compat-ring"><svg viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15.9"/><circle class="fg" id="compat-circle" cx="18" cy="18" r="15.9" stroke-dasharray="100" stroke-dashoffset="100"/></svg><span class="compat-val" id="compat-val">0%</span></div></div></div></div>
+<div class="chat-area" id="chat-box"></div>
+<div class="dock" id="dock"></div>
+</div>
+<div id="report-layer"><div class="report-content"><div class="report-title" id="t-report-title">契合度报告</div><div class="report-big-num" id="report-total">0%</div><div class="report-big-label" id="t-report-label">总体契合度</div><canvas id="radar-canvas" width="300" height="300" style="display:block;margin:0 auto 20px;"></canvas><div id="report-bars"></div><div class="report-text" id="report-text">正在生成...</div><div class="report-actions"><button class="action-btn" onclick="backToHome()" id="t-report-back">返回主页</button><button class="action-btn secondary" onclick="showHistory()" id="t-report-history">查看回忆</button></div></div></div>
+<div id="history-layer"><div class="history-header"><span style="font-weight:bold;font-size:18px;color:var(--text-main);" id="t-memo-title">回忆录</span><button class="action-btn secondary" style="width:auto;padding:5px 15px;" onclick="document.getElementById('history-layer').style.display='none'">CLOSE</button></div><div class="history-list" id="history-list"></div></div>
+<div id="toast"></div>
+<script>
+const ImageDB={db:null,init(){return new Promise((r,j)=>{const q=indexedDB.open("SoulSurveyImages",1);q.onupgradeneeded=e=>e.target.result.createObjectStore("images");q.onsuccess=e=>{this.db=e.target.result;r()};q.onerror=e=>j(e)})},save(id,b){return new Promise((r,j)=>{if(!this.db)return j("DB");const t=this.db.transaction(["images"],"readwrite");t.objectStore("images").put(b,id);t.oncomplete=()=>r();t.onerror=e=>j(e)})},get(id){return new Promise(r=>{if(!this.db)return r(null);const t=this.db.transaction(["images"],"readonly");const q=t.objectStore("images").get(id);q.onsuccess=e=>r(e.target.result);q.onerror=()=>r(null)})},getAllKeys(){return new Promise(r=>{if(!this.db)return r([]);const t=this.db.transaction(["images"],"readonly");const q=t.objectStore("images").getAllKeys();q.onsuccess=e=>r(e.target.result);q.onerror=()=>r([])})},clear(){if(!this.db)return;this.db.transaction(["images"],"readwrite").objectStore("images").clear()}};
+
+const DATA={part1:["传统位（平躺仰卧位）","侧卧位（背后拥抱式）","骑乘位（跨坐）","背后位（后入式）","面对面坐姿（盘腿交叠）","边缘位（床沿/桌角）","站立位（支撑式）","69式（互相口爱）","反向骑乘位（背对坐）","腿举位（蝴蝶式）","悬空抱起位","侧入剪刀位","俯卧位（趴着）","椅子位（坐椅上）","瑜伽位（高难度体式）"],part2:["手指爱抚","腿交（大腿夹击）","小玩具辅助","口部侍奉","身体磨蹭（乳交/臀推）","冰块刺激（温度游戏）","精油按摩过渡","耳朵吹气/舔咬","颈部吻痕","脚部按摩挑逗","眼罩蒙眼抚触","羽毛/丝巾撩拨","背部指甲轻刮","内侧大腿亲吻","胸口舔舐画圈"],part3:["床上（温馨日常）","窗边（背光剪影）","浴室（湿身诱惑）","厨房（料理台）","车内（狭窄空间）","酒店（陌生环境）","阳台（微风半露天）","沙发（客厅随性）","电影院（黑暗掩护）","试衣间（紧张刺激）","帐篷（露营野外）","泳池边（水元素）","书房（知性反差）","楼梯间（站立紧迫）","度假木屋（隔绝世界）"],part4:["角色扮演（任一职业）","轻度束缚（手铐/丝带）","粗口助兴（Dirty Talk）","镜前性爱（视觉刺激）","野外/半公开场合（露出）","制服诱惑（紧身衣等）","主仆关系扮演","电话/视频调情（远程）","拍照/录像记录（私密影像）","双人共浴前戏","食物游戏（奶油/巧克力）","情趣内衣展示","倒计时挑逗（忍耐游戏）","文字调情（写情书/纸条）","睡眠中被唤醒（温柔叫醒）"]};
+const PART_Q_COUNT={1:5,2:5,3:5,4:5};
+const QUICK_REPLIES=[["完全同意","想试试看","有点害羞","不太喜欢"],["超级期待","可以接受","需要考虑","坚决反对"],["太棒了吧","挺有意思","一般般吧","算了算了"]];
+
+const LANG={zh:{title:'伴侣调查',subtitle:'SOUL SURVEY',start:'开始调查',history_btn:'查看回忆',age_title:'年龄确认',age_desc:'本应用包含成人内容<br>请确认您已年满18周岁',age_yes:'是，已满18岁',age_no:'否，未满18岁',exit_title:'确认退出',exit_desc:'退出后当前调查进度将丢失',exit_yes:'确认退出',exit_no:'继续调查',game_exit:'退出',listen:'听听 Ta 的想法',skip:'跳过这题',noskip:'每部分至少完成一题，不可跳过',submit:'提交',your_score:'你的评分',next:'下一题',next_part:'进入下一部分',gen_report:'生成最终报告',back:'返回主页',view_history:'查看回忆',revise:'修改评分',revise_confirm:'确认修改',cancel:'取消',new_score:'新评分',original:'原评分',revised:'→ 修改为：',report_title:'契合度报告',total_compat:'总体契合度',generating:'正在生成...',memo_title:'回忆录',no_memo:'暂无回忆',del:'删除',edit:'编辑',save:'保存',api_h:'接口设置',api_url:'接口地址',api_key:'密钥',fetch_model:'拉取模型列表',select_model:'选择模型',save_config:'保存配置',partner_h:'伴侣列表',add_partner:'添加新伴侣',no_partner:'暂无伴侣',me_h:'我的资料',theme_h:'视觉与体验',intro_anim:'开场动画',lang_label:'语言',q_h:'题库管理',select_part:'选择部分',add_custom_h:'添加自定义题目',add_custom_ph:'输入新题目...',custom_tag:'自定义',part_names:{1:'第一部分：体位',2:'第二部分：爱抚与互动',3:'第三部分：地点',4:'第四部分：幻想与边界'},part_subs:{1:'探索身体的默契',2:'指尖与肌肤的对话',3:'空间点燃欲望',4:'越过日常的边界'},radar_labels:['体位','爱抚','地点','幻想'],bar_labels:{1:'体位契合',2:'爱抚互动',3:'地点偏好',4:'幻想边界'},or_write:'或写下你的感受...',waiting:'等待中...',thinking:'Ta 正在思考...',resume_prompt:'检测到未完成的调查进度，是否继续？\n伴侣: ',age_warn:'禁止填写18岁以下',nav_api:'API',nav_partner:'伴侣',nav_me:'我的',nav_questions:'题库',nav_theme:'主题',nav_data:'数据',part_select_opts:{1:'第一部分：体位',2:'第二部分：爱抚与互动',3:'第三部分：地点',4:'第四部分：幻想与边界'},score_modified:'已修改',report_fail:'报告生成失败',survey_of:'の调查',must_complete_part:'还没有完成任何题目',data_h:'数据安全',data_desc:'所有数据均存储在本地浏览器。请定期导出备份。',export_btn:'导出完整备份 (.json)',import_btn:'从文件恢复',music_tip:'建议佩戴耳机并播放氛围音乐',test_conn:'测试连接',conn_ok:'连接成功',conn_fail:'连接失败'},en:{title:'Partner Survey',subtitle:'SOUL SURVEY',start:'Start Survey',history_btn:'Memories',age_title:'Age Verification',age_desc:'This app contains adult content<br>Confirm you are 18+',age_yes:'Yes, 18+',age_no:'No',exit_title:'Confirm Exit',exit_desc:'Progress will be lost',exit_yes:'Exit',exit_no:'Continue',game_exit:'Exit',listen:"Hear thoughts",skip:'Skip',noskip:'Min 1 per section',submit:'Submit',your_score:'Your Score',next:'Next',next_part:'Next Section',gen_report:'Generate Report',back:'Home',view_history:'Memories',revise:'Revise',revise_confirm:'Confirm',cancel:'Cancel',new_score:'New Score',original:'Original',revised:'→ Change:',report_title:'Compatibility Report',total_compat:'Overall',generating:'Generating...',memo_title:'Memories',no_memo:'None yet',del:'Delete',edit:'Edit',save:'Save',api_h:'API Settings',api_url:'API URL',api_key:'API Key',fetch_model:'Fetch Models',select_model:'Select Model',save_config:'Save',partner_h:'Partners',add_partner:'Add Partner',no_partner:'None',me_h:'My Profile',theme_h:'Theme',intro_anim:'Intro Animation',lang_label:'Language',q_h:'Questions',select_part:'Section',add_custom_h:'Add Question',add_custom_ph:'New question...',custom_tag:'Custom',part_names:{1:'Part 1: Positions',2:'Part 2: Touch',3:'Part 3: Locations',4:'Part 4: Fantasy'},part_subs:{1:'Body chemistry',2:'Fingertips meet skin',3:'Space ignites desire',4:'Beyond everyday'},radar_labels:['Position','Touch','Location','Fantasy'],bar_labels:{1:'Position',2:'Touch',3:'Location',4:'Fantasy'},or_write:'Write thoughts...',waiting:'Waiting...',thinking:'Thinking...',resume_prompt:'Resume?\nPartner: ',age_warn:'Must be 18+',nav_api:'API',nav_partner:'Partner',nav_me:'Me',nav_questions:'Pool',nav_theme:'Theme',nav_data:'Data',part_select_opts:{1:'Part 1: Positions',2:'Part 2: Touch',3:'Part 3: Locations',4:'Part 4: Fantasy'},score_modified:'Revised',report_fail:'Report failed.',survey_of:"'s Survey",must_complete_part:' incomplete',data_h:'Data',data_desc:'All data stored locally.',export_btn:'Export (.json)',import_btn:'Restore',music_tip:'Headphones recommended',test_conn:'Test',conn_ok:'OK',conn_fail:'Failed'},ja:{title:'パートナー調査',subtitle:'SOUL SURVEY',start:'開始',history_btn:'思い出',age_title:'年齢確認',age_desc:'成人向けコンテンツを含みます<br>18歳以上ですか？',age_yes:'はい',age_no:'いいえ',exit_title:'終了確認',exit_desc:'進行が失われます',exit_yes:'終了',exit_no:'続ける',game_exit:'終了',listen:'意見を聞く',skip:'スキップ',noskip:'最低1問必要',submit:'送信',your_score:'評価',next:'次へ',next_part:'次の部分',gen_report:'レポート生成',back:'ホーム',view_history:'思い出',revise:'修正',revise_confirm:'確認',cancel:'キャンセル',new_score:'新評価',original:'元の評価',revised:'→変更:',report_title:'相性レポート',total_compat:'総合相性',generating:'生成中...',memo_title:'思い出',no_memo:'なし',del:'削除',edit:'編集',save:'保存',api_h:'API設定',api_url:'URL',api_key:'キー',fetch_model:'モデル取得',select_model:'モデル選択',save_config:'保存',partner_h:'パートナー',add_partner:'追加',no_partner:'なし',me_h:'プロフィール',theme_h:'テーマ',intro_anim:'オープニング',lang_label:'言語',q_h:'質問管理',select_part:'部分選択',add_custom_h:'質問追加',add_custom_ph:'新しい質問...',custom_tag:'カスタム',part_names:{1:'第一部：体位',2:'第二部：愛撫',3:'第三部：場所',4:'第四部：幻想'},part_subs:{1:'体の相性',2:'指先と肌',3:'空間の欲望',4:'日常を越えて'},radar_labels:['体位','愛撫','場所','幻想'],bar_labels:{1:'体位',2:'愛撫',3:'場所',4:'幻想'},or_write:'感想...',waiting:'待機中...',thinking:'考え中...',resume_prompt:'続けますか？\nパートナー: ',age_warn:'18歳未満禁止',nav_api:'API',nav_partner:'相手',nav_me:'自分',nav_questions:'質問',nav_theme:'テーマ',nav_data:'データ',part_select_opts:{1:'第一部',2:'第二部',3:'第三部',4:'第四部'},score_modified:'修正済',report_fail:'失敗',survey_of:'の調査',must_complete_part:'未完了',data_h:'データ',data_desc:'ローカル保存',export_btn:'エクスポート',import_btn:'復元',music_tip:'ヘッドフォン推奨',test_conn:'テスト',conn_ok:'成功',conn_fail:'失敗'},ms:{title:'Tinjauan Pasangan',subtitle:'SOUL SURVEY',start:'Mula',history_btn:'Kenangan',age_title:'Pengesahan Umur',age_desc:'Kandungan dewasa<br>Sahkan 18+',age_yes:'Ya',age_no:'Tidak',exit_title:'Keluar',exit_desc:'Kemajuan hilang',exit_yes:'Keluar',exit_no:'Teruskan',game_exit:'Keluar',listen:'Dengar',skip:'Langkau',noskip:'Min 1',submit:'Hantar',your_score:'Skor',next:'Seterusnya',next_part:'Bahagian Seterusnya',gen_report:'Jana Laporan',back:'Kembali',view_history:'Kenangan',revise:'Ubah',revise_confirm:'Sahkan',cancel:'Batal',new_score:'Skor Baru',original:'Asal',revised:'→Ubah:',report_title:'Laporan',total_compat:'Keserasian',generating:'Menjana...',memo_title:'Kenangan',no_memo:'Tiada',del:'Padam',edit:'Edit',save:'Simpan',api_h:'API',api_url:'URL',api_key:'Kunci',fetch_model:'Tarik',select_model:'Pilih',save_config:'Simpan',partner_h:'Pasangan',add_partner:'Tambah',no_partner:'Tiada',me_h:'Profil',theme_h:'Tema',intro_anim:'Animasi',lang_label:'Bahasa',q_h:'Soalan',select_part:'Pilih',add_custom_h:'Tambah',add_custom_ph:'Soalan...',custom_tag:'Tersuai',part_names:{1:'Bahagian 1',2:'Bahagian 2',3:'Bahagian 3',4:'Bahagian 4'},part_subs:{1:'Posisi',2:'Sentuhan',3:'Lokasi',4:'Fantasi'},radar_labels:['Posisi','Sentuhan','Lokasi','Fantasi'],bar_labels:{1:'Posisi',2:'Sentuhan',3:'Lokasi',4:'Fantasi'},or_write:'Tulis...',waiting:'Menunggu...',thinking:'Berfikir...',resume_prompt:'Sambung?\nPasangan: ',age_warn:'18+',nav_api:'API',nav_partner:'Pasangan',nav_me:'Saya',nav_questions:'Soalan',nav_theme:'Tema',nav_data:'Data',part_select_opts:{1:'B1',2:'B2',3:'B3',4:'B4'},score_modified:'Diubah',report_fail:'Gagal',survey_of:' Tinjauan',must_complete_part:' belum selesai',data_h:'Data',data_desc:'Tempatan',export_btn:'Eksport',import_btn:'Pulihkan',music_tip:'Fon kepala',test_conn:'Uji',conn_ok:'OK',conn_fail:'Gagal'},ko:{title:'파트너 조사',subtitle:'SOUL SURVEY',start:'시작',history_btn:'추억',age_title:'나이 확인',age_desc:'성인 콘텐츠 포함<br>18세 이상 확인',age_yes:'네',age_no:'아니오',exit_title:'종료',exit_desc:'진행 사라짐',exit_yes:'종료',exit_no:'계속',game_exit:'종료',listen:'듣기',skip:'건너뛰기',noskip:'최소 1문제',submit:'제출',your_score:'점수',next:'다음',next_part:'다음 부분',gen_report:'보고서',back:'홈',view_history:'추억',revise:'수정',revise_confirm:'확인',cancel:'취소',new_score:'새 점수',original:'원래',revised:'→변경:',report_title:'궁합 보고서',total_compat:'궁합도',generating:'생성 중...',memo_title:'추억',no_memo:'없음',del:'삭제',edit:'편집',save:'저장',api_h:'API',api_url:'URL',api_key:'키',fetch_model:'가져오기',select_model:'선택',save_config:'저장',partner_h:'파트너',add_partner:'추가',no_partner:'없음',me_h:'프로필',theme_h:'테마',intro_anim:'오프닝',lang_label:'언어',q_h:'질문',select_part:'선택',add_custom_h:'추가',add_custom_ph:'새 질문...',custom_tag:'맞춤',part_names:{1:'1부: 체위',2:'2부: 애무',3:'3부: 장소',4:'4부: 환상'},part_subs:{1:'궁합',2:'피부',3:'욕망',4:'넘어서'},radar_labels:['체위','애무','장소','환상'],bar_labels:{1:'체위',2:'애무',3:'장소',4:'환상'},or_write:'적어주세요...',waiting:'대기...',thinking:'생각 중...',resume_prompt:'계속?\n파트너: ',age_warn:'18세 미만 금지',nav_api:'API',nav_partner:'상대',nav_me:'나',nav_questions:'질문',nav_theme:'테마',nav_data:'데이터',part_select_opts:{1:'1부',2:'2부',3:'3부',4:'4부'},score_modified:'수정됨',report_fail:'실패',survey_of:'의 조사',must_complete_part:'미완료',data_h:'데이터',data_desc:'로컬 저장',export_btn:'백업',import_btn:'복원',music_tip:'헤드폰 권장',test_conn:'테스트',conn_ok:'성공',conn_fail:'실패'}};
+
+let currentLang='zh';
+function t(k){return(LANG[currentLang]&&LANG[currentLang][k])||LANG.zh[k]||k}
+function tObj(k){return(LANG[currentLang]&&LANG[currentLang][k])||LANG.zh[k]||{}}
+
+let STATE={part:1,qIndex:0,history:[],partners:[],selectedPartnerId:null,surveyHistory:[],config:{theme:'cyber',api:{url:'',key:'',model:''},me:{name:'',gender:'女',pos:'下',age:'',avatar:''},showIntro:true,lang:'zh'},temp:{},editorTarget:null,currentPartner:null,currentQ:'',streaming:false,scores:{pScores:[],uScores:[]},partScores:{1:{p:[],u:[]},2:{p:[],u:[]},3:{p:[],u:[]},4:{p:[],u:[]}},currentQuestions:[],partAnswered:{1:0,2:0,3:0,4:0},gamePhase:'idle',customQuestions:{1:[],2:[],3:[],4:[]},questionWeights:{},lastUserScore:50};
+
+const _avatarURLCache={};
+function revokeOldURL(k){if(_avatarURLCache[k]){URL.revokeObjectURL(_avatarURLCache[k]);delete _avatarURLCache[k]}}
+
+function getLenRule(lang){
+    if(lang==='en')return{min:'50 words',max:'100 words',reportMin:'120 words',reportMax:'250 words',minChars:200};
+    if(lang==='ja')return{min:'80文字',max:'180文字',reportMin:'200文字',reportMax:'400文字',minChars:80};
+    if(lang==='ko')return{min:'80자',max:'180자',reportMin:'200자',reportMax:'400자',minChars:80};
+    if(lang==='ms')return{min:'50 patah perkataan',max:'100 patah perkataan',reportMin:'120 words',reportMax:'250 words',minChars:200};
+    return{min:'80字',max:'180字',reportMin:'200字',reportMax:'400字',minChars:80};
+}
+
+function getFB(lang){
+    if(lang==='en')return"This topic really makes my heart race so much... I have so many thoughts about it, imagining us together like that makes me feel warm all over. Let me gather my feelings and share them with you properly, because you deserve to hear everything I want to say about this~";
+    if(lang==='ja')return"このテーマ、本当にドキドキしちゃう...あなたと一緒にいる場面を想像すると、顔が赤くなっちゃうよ。ちゃんと気持ちを整理して、全部伝えたいな。あなたのことが大好きだから、こういう話ができるのも幸せだなって思うの~";
+    if(lang==='ko')return"이 주제 정말 심장이 두근두근해... 우리 둘이 함께하는 장면을 상상하면 얼굴이 빨개져. 제대로 감정을 정리해서 다 말해줄게. 너무 좋아해서 그런거야, 이런 이야기 할 수 있어서 행복해~";
+    if(lang==='ms')return"Topik ini benar-benar buat jantung saya berdebar kencang... Membayangkan kita bersama seperti itu, muka saya jadi merah. Biar saya susun perasaan dan kongsi semuanya dengan awak, sebab awak layak dengar semua yang saya rasa tentang perkara ini~";
+    return"这个话题真的让我心跳加速了呢...想到和你一起的画面，脸都红了好多，好想靠在你肩膀上慢慢跟你聊这些甜蜜的小秘密。每一个细节都让我好期待，能跟你聊这些真的好幸福，我的心里全都是你~";
+}
+
+function parseSSEStream(buf,onContent){
+    let pos=0;
+    while(pos<buf.length){
+        const nl=buf.indexOf('\n',pos);
+        if(nl===-1)break;
+        const line=buf.substring(pos,nl).trim();
+        pos=nl+1;
+        if(!line||line==='data: [DONE]')continue;
+        if(!line.startsWith('data:'))continue;
+        const jsonStr=line.substring(line.indexOf(':')+1).trim();
+        if(!jsonStr||jsonStr==='[DONE]')continue;
+        try{const j=JSON.parse(jsonStr);const d=j.choices?.[0]?.delta?.content;if(d)onContent(d)}catch(e){}
+    }
+    return buf.substring(pos);
+}
+
+window.onload=async()=>{try{await ImageDB.init()}catch(e){}loadConfig();if(STATE.config.me.avatar)loadAvatarFromDB('my-img',STATE.config.me.avatar);renderPartnerList();updateIntroToggle();applyLang();if(STATE.config.showIntro===false)document.getElementById('intro-layer').style.display='none';else setTimeout(()=>{const i=document.getElementById('intro-layer');i.style.opacity='0';setTimeout(()=>i.style.display='none',800)},2200);setTimeout(()=>checkGameResume(),STATE.config.showIntro!==false?3200:500)};
+
+async function loadAvatarFromDB(id,k){if(!k)return;const b=await ImageDB.get(k);if(b){revokeOldURL(id);const u=URL.createObjectURL(b);_avatarURLCache[id]=u;const e=document.getElementById(id);if(e){e.src=u;e.style.display='block';const l=document.getElementById(id+'-label');if(l)l.style.display='none'}}}
+
+function showAgeModal(){return new Promise(r=>{window._ageR=r;document.getElementById('age-modal').classList.add('active')})}
+function confirmAge(ok){document.getElementById('age-modal').classList.remove('active');if(window._ageR){window._ageR(ok);window._ageR=null}}
+function openSettings(){document.getElementById('settings-layer').classList.add('active')}
+function closeSettings(){document.getElementById('settings-layer').classList.remove('active')}
+function switchTab(id,el){document.querySelectorAll('.nav-item').forEach(e=>e.classList.remove('active'));el.classList.add('active');document.querySelectorAll('.tab').forEach(e=>e.classList.remove('active'));document.getElementById('tab-'+id).classList.add('active');if(id==='questions')renderQuestionManager()}
+function setTheme(n,el){document.body.setAttribute('data-theme',n);STATE.config.theme=n;if(el){document.querySelectorAll('.theme-card').forEach(e=>e.classList.remove('selected'));el.classList.add('selected')}silentSave()}
+function toggleIntro(){STATE.config.showIntro=!STATE.config.showIntro;updateIntroToggle();silentSave()}
+function updateIntroToggle(){const el=document.getElementById('toggle-intro');if(STATE.config.showIntro!==false)el.classList.add('on');else el.classList.remove('on')}
+function changeLang(l){currentLang=l;STATE.config.lang=l;silentSave();applyLang()}
+
+function applyLang(){currentLang=STATE.config.lang||'zh';document.getElementById('lang-select').value=currentLang;const ids=['t-title','t-subtitle','t-start','t-history-btn','t-age-title','t-age-yes','t-age-no','t-exit-title','t-exit-desc','t-exit-yes','t-exit-no','t-game-exit','t-report-title','t-report-label','t-report-back','t-report-history','t-memo-title','t-api-h','t-api-url-l','t-api-key-l','t-model-l','t-save-api','t-partner-h','t-add-partner','t-me-h','t-theme-h','t-intro-l','t-lang-l','t-q-h','t-select-part-l','t-add-custom-h','t-nav-api','t-nav-partner','t-nav-me','t-nav-questions','t-nav-theme','t-nav-data','t-data-h','t-data-desc','t-export-btn','t-import-btn','t-music-tip'];const keys=['title','subtitle','start','history_btn','age_title','age_yes','age_no','exit_title','exit_desc','exit_yes','exit_no','game_exit','report_title','total_compat','back','view_history','memo_title','api_h','api_url','api_key','select_model','save_config','partner_h','add_partner','me_h','theme_h','intro_anim','lang_label','q_h','select_part','add_custom_h','nav_api','nav_partner','nav_me','nav_questions','nav_theme','nav_data','data_h','data_desc','export_btn','import_btn','music_tip'];ids.forEach((id,i)=>{const el=document.getElementById(id);if(el)el.textContent=t(keys[i])});document.getElementById('t-age-desc').innerHTML=t('age_desc');document.getElementById('fetch-btn').textContent=t('fetch_model');document.getElementById('test-conn-btn').textContent=t('test_conn');document.getElementById('custom-q-input').placeholder=t('add_custom_ph');const pso=tObj('part_select_opts');const sel=document.getElementById('q-part-select');if(sel&&pso)for(let i=0;i<4;i++)sel.options[i].textContent=pso[i+1]||''}
+
+function loadImg(input,type){const f=input.files[0];if(!f)return;const u=URL.createObjectURL(f);document.getElementById(type+'-img').src=u;document.getElementById(type+'-img').style.display='block';const l=document.getElementById(type+'-img-label');if(l)l.style.display='none';STATE.temp[type+'File']=f}
+function openFullEditor(tid){STATE.editorTarget=document.getElementById(tid);document.getElementById('fs-textarea').value=STATE.editorTarget.value;document.getElementById('fullscreen-editor').classList.add('active')}
+function closeFullEditor(){if(STATE.editorTarget)STATE.editorTarget.value=document.getElementById('fs-textarea').value;document.getElementById('fullscreen-editor').classList.remove('active')}
+
+function showPartnerForm(editId){document.getElementById('partner-form').style.display='block';if(editId){const p=STATE.partners.find(x=>x.id===editId);if(!p)return;document.getElementById('partner-form-title').textContent=t('edit');document.getElementById('p-name').value=p.name;document.getElementById('p-age').value=p.age;document.getElementById('p-gender').value=p.gender;document.getElementById('p-pos').value=p.pos;document.getElementById('p-nickname').value=p.nickname||'';document.getElementById('p-bio').value=p.bio||'';if(p.avatar){document.getElementById('p-img').src='';document.getElementById('p-img').style.display='none';loadAvatarFromDB('p-img',p.avatar)}else{document.getElementById('p-img').src='';document.getElementById('p-img').style.display='none';document.getElementById('p-img-label').style.display='block'}STATE.temp.editingId=editId}else{document.getElementById('partner-form-title').textContent=t('add_partner');document.getElementById('p-name').value='';document.getElementById('p-age').value='';document.getElementById('p-bio').value='';document.getElementById('p-gender').value='男';document.getElementById('p-pos').value='上';document.getElementById('p-nickname').value='';document.getElementById('p-img').src='';document.getElementById('p-img').style.display='none';document.getElementById('p-img-label').style.display='block';STATE.temp.editingId=null}}
+function hidePartnerForm(){document.getElementById('partner-form').style.display='none';STATE.temp.editingId=null;STATE.temp.pFile=null}
+
+async function savePartner(){const name=document.getElementById('p-name').value.trim(),age=parseInt(document.getElementById('p-age').value),nickname=document.getElementById('p-nickname').value.trim();if(!name)return showToast('姓名!');if(isNaN(age)||age<18)return showToast(t('age_warn'));if(!nickname)return showToast('请填写称呼!');const id=STATE.temp.editingId||Date.now();let ak='';if(STATE.temp.pFile){ak='p_'+id;await ImageDB.save(ak,STATE.temp.pFile);delete STATE.temp.pFile}else{const old=STATE.partners.find(x=>x.id===id);if(old)ak=old.avatar}const d={id,name,age,gender:document.getElementById('p-gender').value,pos:document.getElementById('p-pos').value,bio:document.getElementById('p-bio').value,avatar:ak,nickname};if(STATE.temp.editingId){const i=STATE.partners.findIndex(x=>x.id===STATE.temp.editingId);if(i>=0)STATE.partners[i]=d}else STATE.partners.push(d);silentSave();renderPartnerList();hidePartnerForm();showToast(t('save')+'!')}
+
+function deletePartner(id,ev){ev.stopPropagation();if(!confirm(t('del')+'?'))return;STATE.partners=STATE.partners.filter(p=>p.id!==id);if(STATE.selectedPartnerId===id)STATE.selectedPartnerId=null;silentSave();renderPartnerList()}
+function editPartner(id,ev){ev.stopPropagation();showPartnerForm(id)}
+function selectPartner(id){STATE.selectedPartnerId=id;renderPartnerList();silentSave()}
+
+function renderPartnerList(){const c=document.getElementById('partner-list-container');c.innerHTML='';if(!STATE.partners.length){c.innerHTML='<div style="text-align:center;color:var(--text-sub);padding:20px;">'+t('no_partner')+'</div>';return}STATE.partners.forEach(p=>{const div=document.createElement('div');div.className=`partner-item ${STATE.selectedPartnerId===p.id?'selected':''}`;div.onclick=()=>selectPartner(p.id);let ih=p.name.charAt(0);const iid='p-list-img-'+p.id;if(p.avatar){ih=`<img id="${iid}" src="" style="display:none">`;setTimeout(()=>loadAvatarFromDB(iid,p.avatar),50)}div.innerHTML=`<div class="p-avatar-small">${ih}</div><div class="p-info"><div class="p-name">${p.name}</div><div class="p-desc">${p.gender} / ${p.age} / ${p.pos}${p.nickname?' / 称呼你:'+p.nickname:''}</div></div><div class="p-actions"><span class="p-act-btn p-edit" onclick="editPartner(${p.id},event)">${t('edit')}</span><span class="p-act-btn p-del" onclick="deletePartner(${p.id},event)">${t('del')}</span></div>`;c.appendChild(div)})}
+
+async function fetchModels(){const url=document.getElementById('api-url').value.trim(),key=document.getElementById('api-key').value.trim();if(!url||!key)return showToast("URL & Key");const btn=document.getElementById('fetch-btn');btn.innerText="...";btn.disabled=true;try{const res=await fetch(url.replace(/\/$/,'')+'/models',{headers:{Authorization:`Bearer ${key}`}});if(!res.ok)throw new Error(res.status);const d=await res.json(),sel=document.getElementById('model-select');sel.innerHTML='';(d.data||d).forEach(m=>{const o=document.createElement('option');o.value=m.id||m;o.innerText=m.id||m;sel.appendChild(o)});showToast("OK")}catch(e){showToast(e.message)}btn.innerText=t('fetch_model');btn.disabled=false}
+
+async function testConnection(){const url=document.getElementById('api-url').value.trim(),key=document.getElementById('api-key').value.trim();if(!url||!key)return showToast("URL & Key");const btn=document.getElementById('test-conn-btn');btn.innerText="...";btn.disabled=true;try{const res=await fetch(url.replace(/\/$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${key}`},body:JSON.stringify({model:document.getElementById('model-select').value||'gpt-3.5-turbo',messages:[{role:'user',content:'Hi'}],max_tokens:5})});if(res.ok)showToast(t('conn_ok'));else throw new Error(res.status)}catch(e){showToast(t('conn_fail'))}btn.innerText=t('test_conn');btn.disabled=false}
+
+function saveApiConfig(){STATE.config.api={url:document.getElementById('api-url').value.trim(),key:document.getElementById('api-key').value.trim(),model:document.getElementById('model-select').value};silentSave();showToast(t('save')+'!')}
+
+async function saveMyProfile(){const age=parseInt(document.getElementById('my-age').value),name=document.getElementById('my-name').value.trim();if(!name)return showToast('姓名!');if(isNaN(age)||age<18)return showToast(t('age_warn'));let ak=STATE.config.me.avatar||'';if(STATE.temp.myFile){ak='me_avatar';await ImageDB.save(ak,STATE.temp.myFile);delete STATE.temp.myFile}STATE.config.me={name,age,gender:document.getElementById('my-gender').value,pos:document.getElementById('my-pos').value,avatar:ak};silentSave();showToast(t('save')+'!')}
+
+function silentSave(){try{localStorage.setItem('soul_cfg_v11',JSON.stringify({config:STATE.config,partners:STATE.partners,selectedPartnerId:STATE.selectedPartnerId,history:STATE.surveyHistory,customQuestions:STATE.customQuestions,questionWeights:STATE.questionWeights}))}catch(e){}}
+
+function loadConfig(){const raw=localStorage.getItem('soul_cfg_v11')||localStorage.getItem('soul_cfg_v10');if(raw){try{const d=JSON.parse(raw);if(d.config){STATE.config={...STATE.config,...d.config,me:{...STATE.config.me,...(d.config.me||{})},api:{...STATE.config.api,...(d.config.api||{})}};if(STATE.config.showIntro===undefined)STATE.config.showIntro=true;if(!STATE.config.lang)STATE.config.lang='zh'}STATE.partners=d.partners||[];STATE.selectedPartnerId=d.selectedPartnerId;STATE.surveyHistory=d.history||[];STATE.customQuestions=d.customQuestions||{1:[],2:[],3:[],4:[]};STATE.questionWeights=d.questionWeights||{}}catch(e){}}currentLang=STATE.config.lang||'zh';document.body.setAttribute('data-theme',STATE.config.theme);document.getElementById('api-url').value=STATE.config.api.url||'';document.getElementById('api-key').value=STATE.config.api.key||'';if(STATE.config.api.model){const sel=document.getElementById('model-select');sel.innerHTML='';const o=document.createElement('option');o.value=STATE.config.api.model;o.innerText=STATE.config.api.model;sel.appendChild(o)}document.getElementById('my-name').value=STATE.config.me.name||'';document.getElementById('my-age').value=STATE.config.me.age||'';document.getElementById('my-gender').value=STATE.config.me.gender||'女';document.getElementById('my-pos').value=STATE.config.me.pos||'下'}
+
+async function exportData(){const keys=await ImageDB.getAllKeys();const imgs={};for(const k of keys){const b=await ImageDB.get(k);if(b)await new Promise(r=>{const rd=new FileReader();rd.onloadend=()=>{imgs[k]=rd.result;r()};rd.readAsDataURL(b)})}const d={ls:localStorage.getItem('soul_cfg_v11'),imgs};const b=new Blob([JSON.stringify(d)],{type:"application/json"});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=`soul_backup_${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(u)}
+
+async function importData(input){const f=input.files[0];if(!f)return;const rd=new FileReader();rd.onload=async e=>{try{const d=JSON.parse(e.target.result);if(d.ls)localStorage.setItem('soul_cfg_v11',d.ls);if(d.imgs){await ImageDB.clear();for(const k in d.imgs){const r=await fetch(d.imgs[k]);const b=await r.blob();await ImageDB.save(k,b)}}alert("OK");location.reload()}catch(err){alert("Failed")}};rd.readAsText(f)}
+
+function vibrate(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function calcCompat(){const p=STATE.scores.pScores,u=STATE.scores.uScores;if(!p.length)return 0;let t=0;for(let i=0;i<p.length;i++)t+=Math.max(0,100-Math.abs(p[i]-u[i])*1.5);return Math.round(t/p.length)}
+function updateCompatUI(){const v=calcCompat();document.getElementById('compat-val').textContent=v+'%';document.getElementById('compat-circle').setAttribute('stroke-dashoffset',100-v)}
+function getScoreClass(s){if(s<=30)return'score-low';if(s<=60)return'score-mid';if(s<=80)return'score-high';return'score-perfect'}
+function clampScore(s){const n=parseInt(s);if(isNaN(n))return 50;return Math.max(0,Math.min(100,n))}
+function hashStr(s){let h=0;for(let i=0;i<s.length;i++)h=((h<<5)-h)+s.charCodeAt(i);return Math.abs(h)}
+function weightedShuffle(items){return items.map(q=>({q,sort:Math.random()*(STATE.questionWeights[q]||5)})).sort((a,b)=>b.sort-a.sort).map(x=>x.q)}
+function preparePartQuestions(){const all=[...(DATA['part'+STATE.part]||[]),...(STATE.customQuestions[STATE.part]||[])];STATE.currentQuestions=weightedShuffle(all).slice(0,Math.min(PART_Q_COUNT[STATE.part],all.length))}
+
+function renderQuestionManager(){const part=parseInt(document.getElementById('q-part-select').value);const c=document.getElementById('question-manager-list');c.innerHTML='';(DATA['part'+part]||[]).forEach(q=>{const w=STATE.questionWeights[q]||5,h=hashStr(q);const div=document.createElement('div');div.className='q-manage-item';div.innerHTML=`<div class="q-text">${q}</div><div class="q-weight-ctrl"><button class="q-weight-btn" onclick="adjustWeight(this,-1)">-</button><span id="w-${h}">${w}</span><button class="q-weight-btn" onclick="adjustWeight(this,1)">+</button></div>`;div.dataset.question=q;c.appendChild(div)});(STATE.customQuestions[part]||[]).forEach((q,idx)=>{const w=STATE.questionWeights[q]||5,h=hashStr(q);const div=document.createElement('div');div.className='q-manage-item';div.innerHTML=`<div class="q-text">${q} <span class="q-custom-tag">${t('custom_tag')}</span></div><div class="q-weight-ctrl"><button class="q-weight-btn" onclick="adjustWeight(this,-1)">-</button><span id="w-${h}">${w}</span><button class="q-weight-btn" onclick="adjustWeight(this,1)">+</button></div><div style="display:flex;gap:5px;margin-left:8px;"><span class="p-act-btn p-edit" onclick="editCustomQ(${part},${idx})" style="font-size:10px;padding:2px 6px;">${t('edit')}</span><span class="q-del-btn" onclick="delCustomQ(${part},${idx})">${t('del')}</span></div>`;div.dataset.question=q;c.appendChild(div)})}
+
+function adjustWeight(btn,delta){const item=btn.closest('.q-manage-item');const q=item.dataset.question;const nv=Math.max(1,Math.min(10,(STATE.questionWeights[q]||5)+delta));STATE.questionWeights[q]=nv;const el=document.getElementById('w-'+hashStr(q));if(el)el.textContent=nv;silentSave()}
+function addCustomQuestion(){const input=document.getElementById('custom-q-input');const text=input.value.trim();if(!text)return;const part=parseInt(document.getElementById('q-part-select').value);if(!STATE.customQuestions[part])STATE.customQuestions[part]=[];if([...(DATA['part'+part]||[]),...STATE.customQuestions[part]].includes(text))return showToast("Exists!");STATE.customQuestions[part].push(text);STATE.questionWeights[text]=5;input.value='';silentSave();renderQuestionManager();showToast('OK')}
+function delCustomQ(part,idx){delete STATE.questionWeights[STATE.customQuestions[part][idx]];STATE.customQuestions[part].splice(idx,1);silentSave();renderQuestionManager()}
+function editCustomQ(part,idx){const oldQ=STATE.customQuestions[part][idx];const nq=prompt(t('edit'),oldQ);if(nq&&nq.trim()&&nq!==oldQ){STATE.customQuestions[part][idx]=nq.trim();if(STATE.questionWeights[oldQ]){STATE.questionWeights[nq.trim()]=STATE.questionWeights[oldQ];delete STATE.questionWeights[oldQ]}silentSave();renderQuestionManager()}}
+
+function getBodyDesc(gender,name){
+    if(gender==='男')return`${name}是男生，有阴茎和睾丸，没有阴道和乳房。`;
+    if(gender==='女')return`${name}是女生，有阴道、子宫和乳房，没有阴茎。`;
+    if(gender==='双性(心理女)')return`${name}是双性人，心理认同女性，同时有阴茎、睾丸、阴道、子宫和乳房。`;
+    if(gender==='双性(心理男)')return`${name}是双性人，心理认同男性，同时有阴茎、睾丸、阴道、子宫和乳房。`;
+    return`${name}的性别是${gender}。`;
+}
+
+function buildRelationshipDesc(me,p){
+    const mg=me.gender,pg=p.gender;
+    const mc=mg.includes('心理女')?'女':mg.includes('心理男')?'男':mg;
+    const pc=pg.includes('心理女')?'女':pg.includes('心理男')?'男':pg;
+    let r='伴侣';
+    if(mc==='男'&&pc==='女')r='异性恋情侣';
+    else if(mc==='女'&&pc==='男')r='异性恋情侣';
+    else if(mc==='男'&&pc==='男')r='男同性恋情侣';
+    else if(mc==='女'&&pc==='女')r='女同性恋情侣';
+    const pd=pos=>pos==='上'?'攻(Top)':'受(Bottom)';
+    return`你们是${r}。你是${p.name}，${pg}，${pd(p.pos)}。你的恋人是${me.name}，${mg}，${pd(me.pos)}。`;
+}
+
+function getLangName(c){return{en:'English',ja:'Japanese',ms:'Malay',ko:'Korean'}[c]||'Chinese'}
+function tryExit(){document.getElementById('exit-confirm').classList.add('active')}
+function cancelExit(){document.getElementById('exit-confirm').classList.remove('active')}
+function doExit(){document.getElementById('exit-confirm').classList.remove('active');backToHome()}
+
+function saveGameProgress(){if(!STATE.currentPartner)return;try{localStorage.setItem('soul_game_progress',JSON.stringify({part:STATE.part,qIndex:STATE.qIndex,history:STATE.history,scores:STATE.scores,partScores:STATE.partScores,partAnswered:STATE.partAnswered,currentQuestions:STATE.currentQuestions,partnerId:STATE.selectedPartnerId,lastUserScore:STATE.lastUserScore,lastScorePart:STATE.temp.lastScorePart||null}))}catch(e){}}
+function clearGameProgress(){localStorage.removeItem('soul_game_progress')}
+
+function checkGameResume(){const raw=localStorage.getItem('soul_game_progress');if(!raw)return;try{const d=JSON.parse(raw);const p=STATE.partners.find(x=>x.id===d.partnerId);if(!p){clearGameProgress();return}if(confirm(t('resume_prompt')+p.name))resumeGame(d,p);else clearGameProgress()}catch(e){clearGameProgress()}}
+
+function resumeGame(d,p){document.getElementById('home-layer').style.opacity='0';setTimeout(()=>{document.getElementById('home-layer').style.display='none';document.getElementById('game-layer').style.display='flex';STATE.currentPartner=p;STATE.part=d.part;STATE.qIndex=d.qIndex;STATE.history=d.history;STATE.scores=d.scores;STATE.partScores=d.partScores;STATE.partAnswered=d.partAnswered;STATE.currentQuestions=d.currentQuestions;STATE.lastUserScore=d.lastUserScore||50;STATE.temp.lastScorePart=d.lastScorePart;STATE.gamePhase='idle';document.getElementById('game-header-text').textContent=p.name+t('survey_of');updateCompatUI();loadQuestion()},500)}
+
+function buildSendMessages(){
+    if(STATE.history.length<=40)return STATE.history;
+    return[STATE.history[0],...STATE.history.slice(-36)];
+}
+
+async function startGame(){
+    if(!STATE.config.api.model)return showToast("Model!");
+    if(!STATE.config.me.name)return showToast(t('me_h')+'!');
+    if(!STATE.selectedPartnerId)return showToast(t('partner_h')+'!');
+    const p=STATE.partners.find(x=>x.id===STATE.selectedPartnerId);
+    if(!p)return showToast("Error");
+    const ok=await showAgeModal();
+    if(!ok)return showToast(t('age_warn'));
+    document.getElementById('home-layer').style.opacity='0';
+    setTimeout(()=>{
+        document.getElementById('home-layer').style.display='none';
+        document.getElementById('game-layer').style.display='flex';
+        STATE.currentPartner=p;
+        const rel=buildRelationshipDesc(STATE.config.me,p);
+        const ln=getLangName(STATE.config.lang);
+        const lr=getLenRule(STATE.config.lang);
+        const myBd=getBodyDesc(STATE.config.me.gender,STATE.config.me.name);
+        const pBd=getBodyDesc(p.gender,p.name);
+        const callMe=p.nickname||STATE.config.me.name;
+
+        STATE.history=[{role:"system",content:`# 你是谁
+
+你叫${p.name}，${p.age}岁，${p.gender}。你是一个真实的人，此刻正躺在床上，和你最爱的恋人${callMe}用手机聊天。你们在做一个关于性爱偏好的私密小测试，气氛暧昧又甜蜜。
+
+${p.bio?'你的性格：'+p.bio:'你时而温柔时而调皮，是一个有血有肉、有欲望有脾气的真实恋人。'}
+
+# 你们的关系
+
+${rel}
+
+# 身体
+
+${pBd}
+${myBd}
+
+# 你怎么称呼恋人
+
+每次回复都要叫「${callMe}」。
+
+# 说话方式
+
+- 像深夜和恋人在被窝里发消息，亲密、真实、有温度
+- 你会心跳加速、脸红、呼吸变重、感觉酥麻——因为你是活生生的人
+- 可以害羞、大胆、撒娇、调侃、吃醋
+- 说有画面感的话，让${callMe}能想象到具体场景
+- 不说教、不总结、不道德评判
+
+# 回复规则
+
+1. 每次至少${lr.min}，最多${lr.max}，写够字数
+2. 最后一句必须有结尾标点（。！？~♡等）
+3. 当消息要求JSON格式时，只输出 {"score":0-100,"comment":"你的话"}，comment也必须至少${lr.min}且完整结尾
+4. 其他时候直接说话，不输出JSON
+
+# 语言：${ln}`}];
+
+        STATE.part=1;STATE.qIndex=0;
+        STATE.scores={pScores:[],uScores:[]};
+        STATE.partScores={1:{p:[],u:[]},2:{p:[],u:[]},3:{p:[],u:[]},4:{p:[],u:[]}};
+        STATE.partAnswered={1:0,2:0,3:0,4:0};
+        STATE.gamePhase='idle';
+        document.getElementById('game-header-text').textContent=p.name+t('survey_of');
+        updateCompatUI();preparePartQuestions();
+        const pn=tObj('part_names'),ps=tObj('part_subs');
+        playChapterAnim(pn[1]||'',ps[1]||'',()=>loadQuestion());
+    },800);
+}
+
+function playChapterAnim(text,sub,cb){const layer=document.getElementById('chapter-layer'),txt=document.getElementById('chapter-text'),subEl=document.getElementById('chapter-sub');txt.textContent=text;subEl.textContent=sub||'';txt.classList.remove('anim-chapter');void txt.offsetWidth;txt.classList.add('anim-chapter');layer.style.opacity='1';setTimeout(()=>{layer.style.opacity='0';if(cb)cb()},2800)}
+
+function loadQuestion(){
+    if(STATE.qIndex>=STATE.currentQuestions.length){
+        if(STATE.part<4){STATE.part++;STATE.qIndex=0;preparePartQuestions();const pn=tObj('part_names'),ps=tObj('part_subs');playChapterAnim(pn[STATE.part]||'',ps[STATE.part]||'',()=>loadQuestion())}
+        else finalReview();return}
+    document.getElementById('chat-box').innerHTML='';STATE.currentQ=STATE.currentQuestions[STATE.qIndex];STATE.gamePhase='idle';
+    // 只清除特定字段，保留lastScorePart
+    STATE.temp.pScore=undefined;
+    const total=STATE.currentQuestions.length,cur=STATE.qIndex+1;
+    let dots='';for(let i=0;i<total;i++)dots+=`<div class="q-dot ${i<STATE.qIndex?'done':''} ${i===STATE.qIndex?'current':''}"></div>`;
+    const card=document.createElement('div');card.className='question-card';card.innerHTML=`<div class="q-part-label">PART ${STATE.part} — ${cur}/${total}</div><div class="q-title">${STATE.currentQ}</div><div class="q-progress">${dots}</div>`;
+    document.getElementById('chat-box').appendChild(card);scrollToBottom();
+    const isLast=STATE.qIndex===STATE.currentQuestions.length-1,canSkip=!(isLast&&STATE.partAnswered[STATE.part]===0);
+    let dh=`<button class="action-btn" onclick="step1_PartnerEval()">${t('listen')}</button>`;
+    dh+=canSkip?`<div class="skip-link"><span onclick="skipQuestion()">${t('skip')}</span></div>`:`<div class="skip-link"><span style="color:#ff4d4d;cursor:default;">${t('noskip')}</span></div>`;
+    setDock(dh);saveGameProgress();
+}
+
+function skipQuestion(){if(STATE.qIndex===STATE.currentQuestions.length-1&&STATE.partAnswered[STATE.part]===0)return showToast(t('noskip'));STATE.scores.pScores.push(50);STATE.scores.uScores.push(50);STATE.partScores[STATE.part].p.push(50);STATE.partScores[STATE.part].u.push(50);updateCompatUI();STATE.qIndex++;loadQuestion()}
+
+function isResponseComplete(text,lang){
+    if(!text)return false;
+    const trimmed=text.trim();
+    const len=trimmed.length;
+    if(lang==='en'||lang==='ms'){
+        const words=trimmed.split(/\s+/).length;
+        if(words<20)return false;
+    }else{
+        if(len<50)return false;
+    }
+    const lastChar=trimmed.charAt(trimmed.length-1);
+    const goodEndings='。！？~♡♥…!?.~)）」』】☺😊🥰❤💕💖💗💘💝🫶✨🥺😏😘💋🔥😍💦';
+    if(goodEndings.includes(lastChar))return true;
+    if(/[\u{1F300}-\u{1F9FF}]/u.test(lastChar))return true;
+    if(lang==='en'||lang==='ms'){
+        if(trimmed.split(/\s+/).length>=40)return true;
+    }else{
+        if(len>=100)return true;
+    }
+    return false;
+}
+
+async function streamCollectRaw(messages){
+    const res=await fetch(STATE.config.api.url.replace(/\/$/,'')+'/chat/completions',{
+        method:'POST',
+        headers:{'Content-Type':'application/json',Authorization:`Bearer ${STATE.config.api.key}`},
+        body:JSON.stringify({model:STATE.config.api.model,messages,temperature:0.72,stream:true,max_tokens:800})
+    });
+    if(!res.ok){const et=await res.text().catch(()=>'');throw new Error('API '+res.status+' '+et)}
+    const reader=res.body.getReader(),dec=new TextDecoder();
+    let full='',buf='';
+    while(true){const{done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});buf=parseSSEStream(buf,chunk=>{full+=chunk})}
+    if(buf.trim())parseSSEStream(buf+'\n',chunk=>{full+=chunk});
+    return full;
+}
+
+async function streamCollect(text){
+    STATE.streaming=true;
+    STATE.history.push({role:"user",content:text});
+    const sm=buildSendMessages();
+    const ti=showTypingIndicator();
+    try{
+        const full=await streamCollectRaw(sm);
+        removeTypingIndicator(ti);
+        STATE.history.push({role:"assistant",content:full});
+        STATE.streaming=false;
+        return full;
+    }catch(e){
+        removeTypingIndicator(ti);
+        STATE.history.pop();
+        STATE.streaming=false;
+        throw e;
+    }
+}
+
+async function streamDisplay(text,role){
+    STATE.streaming=true;
+    const ln=getLangName(STATE.config.lang);
+    STATE.history.push({role:"user",content:text});
+    const sm=buildSendMessages();
+    const ti=showTypingIndicator();
+    try{
+        const res=await fetch(STATE.config.api.url.replace(/\/$/,'')+'/chat/completions',{
+            method:'POST',
+            headers:{'Content-Type':'application/json',Authorization:`Bearer ${STATE.config.api.key}`},
+            body:JSON.stringify({model:STATE.config.api.model,messages:sm,temperature:0.72,stream:true,max_tokens:800})
+        });
+        if(!res.ok){STATE.history.pop();STATE.streaming=false;throw new Error('API '+res.status)}
+        removeTypingIndicator(ti);
+        const{txtDiv}=createStreamMsg(role);
+        const reader=res.body.getReader(),dec=new TextDecoder();
+        let full='',buf='';
+        while(true){const{done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});buf=parseSSEStream(buf,chunk=>{full+=chunk;txtDiv.textContent=full;scrollToBottom()})}
+        if(buf.trim())parseSSEStream(buf+'\n',chunk=>{full+=chunk;txtDiv.textContent=full;scrollToBottom()});
+        if(!isResponseComplete(full,STATE.config.lang)){
+            const continueMsg=[...sm,{role:"assistant",content:full},{role:"user",content:`你的话还没说完，请继续接着写完，不要重复。(${ln})`}];
+            try{
+                const res2=await fetch(STATE.config.api.url.replace(/\/$/,'')+'/chat/completions',{
+                    method:'POST',
+                    headers:{'Content-Type':'application/json',Authorization:`Bearer ${STATE.config.api.key}`},
+                    body:JSON.stringify({model:STATE.config.api.model,messages:continueMsg,temperature:0.72,stream:true,max_tokens:500})
+                });
+                if(res2.ok){
+                    const reader2=res2.body.getReader();let buf2='';
+                    while(true){const{done,value}=await reader2.read();if(done)break;buf2+=dec.decode(value,{stream:true});buf2=parseSSEStream(buf2,chunk=>{full+=chunk;txtDiv.textContent=full;scrollToBottom()})}
+                    if(buf2.trim())parseSSEStream(buf2+'\n',chunk=>{full+=chunk;txtDiv.textContent=full;scrollToBottom()});
+                }
+            }catch(e2){}
+        }
+        STATE.history.push({role:"assistant",content:full});
+        STATE.streaming=false;
+        return full;
+    }catch(e){
+        removeTypingIndicator(ti);
+        STATE.history.pop();
+        STATE.streaming=false;
+        throw e;
+    }
+}
+
+async function step1_PartnerEval(){
+    if(STATE.streaming||STATE.gamePhase==='waitPartner')return;
+    STATE.gamePhase='waitPartner';
+    setDock(`<button class="action-btn" disabled>${t('thinking')}</button>`);
+    const ln=getLangName(STATE.config.lang),lr=getLenRule(STATE.config.lang);
+    const callMe=STATE.currentPartner.nickname||STATE.config.me.name;
+    const pn=STATE.currentPartner.name;
+
+    const prompt=`${callMe}想知道你对「${STATE.currentQ}」的看法。
+
+${pn}，闭上眼睛想象一下这个场景——你和${callMe}在一起，${STATE.currentQ}...你心里是什么感觉？兴奋程度从0到100打个分。
+
+用JSON回复：{"score":数字,"comment":"你想对${callMe}说的话"}
+comment至少${lr.min}，要有画面感和身体感受，最后一句要有结尾标点。只输出JSON。(${ln})`;
+
+    let retries=0;const maxRetries=2;
+    while(retries<=maxRetries){
+        try{
+            const full=await streamCollect(prompt);
+            const data=parseJSON(full);
+            if(!isResponseComplete(data.comment,STATE.config.lang)&&retries<maxRetries){
+                if(STATE.history.length>=2){STATE.history.pop();STATE.history.pop()}
+                retries++;continue;
+            }
+            if(!isResponseComplete(data.comment,STATE.config.lang)){
+                const lastChar=data.comment.trim().slice(-1);
+                if(!'。！？~!?.♡♥…)）'.includes(lastChar)){
+                    data.comment=data.comment.trim()+'~';
+                }
+            }
+            STATE.temp.pScore=clampScore(data.score);
+            const{msgDiv}=createStreamMsg('partner');
+            const b=msgDiv.querySelector('.msg-bubble');
+            if(b)b.innerHTML=`<div class="score-tag ${getScoreClass(STATE.temp.pScore)}">${STATE.temp.pScore}</div><div class="txt-content">${data.comment}</div>`;
+            scrollToBottom();STATE.gamePhase='waitUser';step2_UserEvalUI();return;
+        }catch(e){
+            if(retries<maxRetries){retries++;continue}
+            showToast("Error: "+e.message);STATE.gamePhase='idle';STATE.streaming=false;
+            setDock(`<button class="action-btn" onclick="step1_PartnerEval()">${t('listen')}</button>`);return;
+        }
+    }
+}
+
+function step2_UserEvalUI(){
+    const qr=QUICK_REPLIES[Math.floor(Math.random()*QUICK_REPLIES.length)];
+    let qrH='<div class="quick-replies">';
+    qr.forEach(txt=>{qrH+=`<div class="quick-reply" onclick="pickQuickReply(this,'${txt}')">${txt}</div>`});
+    qrH+='</div>';
+    setDock(`<div class="slider-header"><span>${t('your_score')}</span><span class="slider-val" id="u-val">50</span></div><input type="range" min="0" max="100" value="50" oninput="onSliderChange(this.value)" id="u-in">${qrH}<textarea class="input-field" placeholder="${t('or_write')}" id="u-txt" rows="2" style="margin-bottom:10px;"></textarea><button class="action-btn" onclick="step3_Submit()">${t('submit')}</button>`);
+}
+function onSliderChange(v){const el=document.getElementById('u-val');el.textContent=v;el.className='slider-val '+getScoreClass(parseInt(v))}
+function pickQuickReply(el,text){document.querySelectorAll('.quick-reply').forEach(e=>e.classList.remove('active'));el.classList.add('active');document.getElementById('u-txt').value=text;vibrate(20)}
+
+async function step3_Submit(){
+    if(STATE.streaming||STATE.gamePhase!=='waitUser')return;
+    const score=parseInt(document.getElementById('u-in').value);
+    const txt=document.getElementById('u-txt').value.trim()||'...';
+    addMsg('user',txt,score);
+    setDock(`<button class="action-btn" disabled>${t('waiting')}</button>`);
+    STATE.gamePhase='waitReaction';STATE.lastUserScore=score;
+    STATE.scores.pScores.push(STATE.temp.pScore);STATE.scores.uScores.push(score);
+    STATE.partScores[STATE.part].p.push(STATE.temp.pScore);STATE.partScores[STATE.part].u.push(score);
+    STATE.partAnswered[STATE.part]++;updateCompatUI();
+
+    const diff=Math.abs(STATE.temp.pScore-score);let mood='';
+    if(diff>50){mood='你们差距很大！你非常震惊，情绪强烈地回应。';vibrate([100,50,100]);document.getElementById('chat-box').classList.add('conflict-flash');setTimeout(()=>document.getElementById('chat-box').classList.remove('conflict-flash'),600)}
+    else if(diff>30){mood='有点意外，好奇地追问对方为什么。';vibrate(50)}
+    else if(diff<10){mood='超级默契！你又惊喜又甜蜜。'}
+    else{mood='自然地分享你的感受和联想。'}
+
+    const ln=getLangName(STATE.config.lang),lr=getLenRule(STATE.config.lang);
+    const callMe=STATE.currentPartner.nickname||STATE.config.me.name;
+
+    const prompt=`关于「${STATE.currentQ}」——你给了${STATE.temp.pScore}分，${callMe}给了${score}分，说："${txt}"
+
+${mood}
+
+直接回应${callMe}，至少${lr.min}，完整段落，最后要有结尾标点。不要JSON。(${ln})`;
+
+    try{
+        await streamDisplay(prompt,'partner');
+        STATE.gamePhase='idle';STATE.qIndex++;STATE.temp.lastScorePart=STATE.part;saveGameProgress();
+        const isLast=STATE.qIndex>=STATE.currentQuestions.length,isFinal=isLast&&STATE.part>=4;
+        const nextLabel=isFinal?t('gen_report'):isLast?t('next_part'):t('next');
+        const nextAction=isFinal?'finalReview()':isLast?'nextPart()':'loadQuestion()';
+        setDock(`<div style="display:flex;gap:10px;margin-bottom:10px;"><button class="action-btn" onclick="${nextAction}">${nextLabel}</button><button class="action-btn secondary" onclick="showReviseUI(${STATE.lastUserScore})">${t('revise')}</button></div>`);
+    }catch(e){
+        STATE.scores.pScores.pop();STATE.scores.uScores.pop();
+        STATE.partScores[STATE.part].p.pop();STATE.partScores[STATE.part].u.pop();
+        STATE.partAnswered[STATE.part]--;updateCompatUI();
+        // 清理可能残留的assistant消息
+        if(STATE.history.length>0&&STATE.history[STATE.history.length-1].role==='assistant'){
+            STATE.history.pop();
+        }
+        showToast("Error: "+e.message);STATE.gamePhase='waitUser';
+        const box=document.getElementById('chat-box');const last=box.lastChild;
+        if(last&&last.classList&&last.classList.contains('msg'))box.removeChild(last);
+        step2_UserEvalUI();
+    }
+}
+
+function showReviseUI(os){setDock(`<div style="font-size:12px;color:var(--text-sub);margin-bottom:8px;">${t('original')}：${os} ${t('revised')}</div><div class="slider-header"><span>${t('new_score')}</span><span class="slider-val" id="revise-val">${os}</span></div><input type="range" min="0" max="100" value="${os}" oninput="onSliderChange2(this.value)" id="revise-in"><div style="display:flex;gap:10px;"><button class="action-btn" onclick="confirmRevise(${os})">${t('revise_confirm')}</button><button class="action-btn secondary" onclick="cancelRevise()">${t('cancel')}</button></div>`)}
+function onSliderChange2(v){const el=document.getElementById('revise-val');el.textContent=v;el.className='slider-val '+getScoreClass(parseInt(v))}
+
+function confirmRevise(old){
+    const ns=parseInt(document.getElementById('revise-in').value);
+    const li=STATE.scores.uScores.length-1;
+    if(li>=0)STATE.scores.uScores[li]=ns;
+    const sp=STATE.temp.lastScorePart||STATE.part;
+    if(STATE.partScores[sp]&&STATE.partScores[sp].u&&STATE.partScores[sp].u.length>0){
+        STATE.partScores[sp].u[STATE.partScores[sp].u.length-1]=ns;
+    }
+    updateCompatUI();
+    const msgs=document.querySelectorAll('.msg.user');
+    if(msgs.length){const tag=msgs[msgs.length-1].querySelector('.score-tag');if(tag){tag.textContent=ns+' ('+t('score_modified')+')';tag.className='score-tag '+getScoreClass(ns)}}
+    showToast(`${old} → ${ns}`);STATE.lastUserScore=ns;saveGameProgress();cancelRevise();
+}
+
+function cancelRevise(){const isLast=STATE.qIndex>=STATE.currentQuestions.length,isFinal=isLast&&STATE.part>=4;const nl=isFinal?t('gen_report'):isLast?t('next_part'):t('next');const na=isFinal?'finalReview()':isLast?'nextPart()':'loadQuestion()';setDock(`<div style="display:flex;gap:10px;"><button class="action-btn" onclick="${na}">${nl}</button><button class="action-btn secondary" onclick="showReviseUI(${STATE.lastUserScore})">${t('revise')}</button></div>`)}
+
+function nextPart(){STATE.part++;STATE.qIndex=0;preparePartQuestions();const pn=tObj('part_names'),ps=tObj('part_subs');playChapterAnim(pn[STATE.part]||'',ps[STATE.part]||'',()=>loadQuestion())}
+
+async function finalReview(){
+    if(STATE.streaming)return;
+    for(let i=1;i<=4;i++){if(STATE.partAnswered[i]===0){showToast('Part '+i+t('must_complete_part'));return}}
+    document.getElementById('dock').classList.remove('active');
+    const compat=calcCompat();const pc={};
+    for(let i=1;i<=4;i++){const s=STATE.partScores[i],pp=s.p,pu=s.u;if(!pp.length){pc[i]=0;continue}let tt=0;for(let j=0;j<pp.length;j++)tt+=Math.max(0,100-Math.abs(pp[j]-pu[j])*1.5);pc[i]=Math.round(tt/pp.length)}
+    showReportLoading(compat,pc);
+    const bl=tObj('bar_labels'),ln=getLangName(STATE.config.lang),pn=STATE.currentPartner.name,lr=getLenRule(STATE.config.lang);
+    const callMe=STATE.currentPartner.nickname||STATE.config.me.name;
+
+    const prompt=`调查结果出来了：总体契合度${compat}%，${bl[1]||''}${pc[1]}%，${bl[2]||''}${pc[2]}%，${bl[3]||''}${pc[3]}%，${bl[4]||''}${pc[4]}%
+
+${pn}，用第一人称给${callMe}写一封真挚的私密睡前信。至少${lr.reportMin}，最多${lr.reportMax}。
+
+聊你做完调查的心情，聊你们的默契和分歧，聊你对未来的期待。语气亲密，像睡前的悄悄话。必须是完整的信，最后一句有结尾标点。不要JSON。(${ln})`;
+
+    try{
+        STATE.streaming=true;STATE.history.push({role:"user",content:prompt});
+        const sm=buildSendMessages();
+        const res=await fetch(STATE.config.api.url.replace(/\/$/,'')+'/chat/completions',{
+            method:'POST',
+            headers:{'Content-Type':'application/json',Authorization:`Bearer ${STATE.config.api.key}`},
+            body:JSON.stringify({model:STATE.config.api.model,messages:sm,temperature:0.78,stream:true,max_tokens:1500})
+        });
+        if(!res.ok){STATE.history.pop();STATE.streaming=false;throw new Error('API '+res.status)}
+        const reader=res.body.getReader(),dec=new TextDecoder();
+        let full='',buf='';const rt=document.getElementById('report-text');
+        while(true){const{done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});buf=parseSSEStream(buf,chunk=>{full+=chunk;rt.textContent=full})}
+        if(buf.trim())parseSSEStream(buf+'\n',chunk=>{full+=chunk;rt.textContent=full});
+
+        if(!isResponseComplete(full,STATE.config.lang)){
+            const continueMsg=[...sm,{role:"assistant",content:full},{role:"user",content:`信还没写完，请继续接着写完，不要重复。(${ln})`}];
+            try{
+                const res2=await fetch(STATE.config.api.url.replace(/\/$/,'')+'/chat/completions',{
+                    method:'POST',
+                    headers:{'Content-Type':'application/json',Authorization:`Bearer ${STATE.config.api.key}`},
+                    body:JSON.stringify({model:STATE.config.api.model,messages:continueMsg,temperature:0.78,stream:true,max_tokens:500})
+                });
+                if(res2.ok){
+                    const reader2=res2.body.getReader();let buf2='';
+                    while(true){const{done,value}=await reader2.read();if(done)break;buf2+=dec.decode(value,{stream:true});buf2=parseSSEStream(buf2,chunk=>{full+=chunk;rt.textContent=full})}
+                    if(buf2.trim())parseSSEStream(buf2+'\n',chunk=>{full+=chunk;rt.textContent=full});
+                }
+            }catch(e2){}
+        }
+
+        STATE.history.push({role:"assistant",content:full});STATE.streaming=false;
+        STATE.surveyHistory.push({date:new Date().toLocaleString(),partner:STATE.currentPartner.name,partnerAvatar:STATE.currentPartner.avatar||'',summary:full,compat,partCompats:pc});
+        silentSave();clearGameProgress();
+    }catch(e){document.getElementById('report-text').textContent=t('report_fail');STATE.streaming=false;showToast(t('report_fail'))}
+}
+
+function showReportLoading(total,parts){const layer=document.getElementById('report-layer');layer.classList.add('active');document.getElementById('report-total').textContent=total+'%';document.getElementById('report-total').className='report-big-num '+getScoreClass(total);document.getElementById('report-text').textContent=t('generating');const be=document.getElementById('report-bars');be.innerHTML='';const bl=tObj('bar_labels');for(let i=1;i<=4;i++){const v=parts[i]||0;const div=document.createElement('div');div.className='report-bar-group';div.innerHTML=`<div class="report-bar-label"><span>${bl[i]||''}</span><span>${v}%</span></div><div class="report-bar"><div class="report-bar-fill" id="bar-${i}"></div></div>`;be.appendChild(div)}setTimeout(()=>{for(let i=1;i<=4;i++){const bar=document.getElementById('bar-'+i);if(bar)bar.style.width=(parts[i]||0)+'%'}drawRadar([parts[1]||0,parts[2]||0,parts[3]||0,parts[4]||0])},200)}
+
+function drawRadar(vals){const cv=document.getElementById('radar-canvas'),ctx=cv.getContext('2d'),W=300,H=300,cx=W/2,cy=H/2,R=110,n=4;const rl=tObj('radar_labels')||[];ctx.clearRect(0,0,W,H);const st=getComputedStyle(document.body);const mc=st.getPropertyValue('--text-main').trim(),bc=st.getPropertyValue('--border').trim();function gp(i,r){const a=(Math.PI*2/n)*i-Math.PI/2;return{x:cx+r*Math.cos(a),y:cy+r*Math.sin(a)}}[.33,.66,1].forEach(s=>{ctx.beginPath();for(let i=0;i<=n;i++){const p=gp(i%n,R*s);i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y)}ctx.closePath();ctx.strokeStyle=bc;ctx.lineWidth=1;ctx.stroke()});for(let i=0;i<n;i++){const p=gp(i,R);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(p.x,p.y);ctx.strokeStyle=bc;ctx.stroke()}ctx.beginPath();vals.forEach((v,i)=>{const p=gp(i,R*(v/100));i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y)});ctx.closePath();ctx.save();ctx.globalAlpha=.15;ctx.fillStyle=mc;ctx.fill();ctx.restore();ctx.strokeStyle=mc;ctx.lineWidth=2;ctx.stroke();vals.forEach((v,i)=>{const p=gp(i,R*(v/100));ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fillStyle=mc;ctx.fill()});ctx.font='bold 12px Inter,sans-serif';ctx.fillStyle=mc;ctx.textAlign='center';ctx.textBaseline='middle';(rl||[]).forEach((l,i)=>{const p=gp(i,R+26);ctx.fillText((l||'')+' '+vals[i]+'%',p.x,p.y)})}
+
+function backToHome(){document.getElementById('game-layer').style.display='none';document.getElementById('report-layer').classList.remove('active');document.getElementById('history-layer').style.display='none';document.getElementById('home-layer').style.display='flex';document.getElementById('home-layer').style.opacity='1';document.getElementById('chat-box').innerHTML='';document.getElementById('dock').classList.remove('active');STATE.gamePhase='idle';STATE.streaming=false;STATE.currentPartner=null;clearGameProgress()}
+
+function showTypingIndicator(){const box=document.getElementById('chat-box');const av=STATE.currentPartner&&STATE.currentPartner.avatar?`<img src="" id="typing-av" style="display:none">`:STATE.currentPartner?STATE.currentPartner.name.charAt(0):'?';const div=document.createElement('div');div.className='typing-indicator';div.innerHTML=`<div class="msg-avatar">${av}</div><div class="typing-dots"><span></span><span></span><span></span></div>`;box.appendChild(div);if(STATE.currentPartner&&STATE.currentPartner.avatar)loadAvatarFromDB('typing-av',STATE.currentPartner.avatar);scrollToBottom();return div}
+function removeTypingIndicator(el){if(el&&el.parentNode)el.parentNode.removeChild(el)}
+
+function createStreamMsg(role){const box=document.getElementById('chat-box');const isP=role==='partner';const dk=isP?(STATE.currentPartner?STATE.currentPartner.avatar:''):(STATE.config.me.avatar||'');const nm=isP?(STATE.currentPartner?STATE.currentPartner.name:'?'):(STATE.config.me.name||'?');const uid='msg-'+Date.now()+'-'+Math.floor(Math.random()*9999);const div=document.createElement('div');div.className=`msg ${role}`;div.innerHTML=`<div class="msg-avatar">${dk?`<img id="${uid}" src="" style="display:none">`:nm.charAt(0)}</div><div class="msg-bubble"><div class="txt-content"></div></div>`;box.appendChild(div);if(dk)loadAvatarFromDB(uid,dk);scrollToBottom();return{msgDiv:div,txtDiv:div.querySelector('.txt-content')}}
+
+function addMsg(role,text,score){const box=document.getElementById('chat-box');const isU=role==='user';const dk=isU?(STATE.config.me.avatar||''):(STATE.currentPartner?STATE.currentPartner.avatar:'');const nm=isU?(STATE.config.me.name||'?'):(STATE.currentPartner?STATE.currentPartner.name:'?');const uid='ms-'+Date.now()+'-'+Math.floor(Math.random()*9999);const div=document.createElement('div');div.className=`msg ${role}`;div.innerHTML=`<div class="msg-avatar">${dk?`<img id="${uid}" src="" style="display:none">`:nm.charAt(0)}</div><div class="msg-bubble">${score!==undefined?`<div class="score-tag ${getScoreClass(score)}">${score}</div>`:''}<div class="txt-content">${text}</div></div>`;box.appendChild(div);if(dk)loadAvatarFromDB(uid,dk);scrollToBottom()}
+
+function parseJSON(txt){
+    let c=txt.replace(/```json\s*/gi,'').replace(/```\s*/g,'').trim();
+    c=c.replace(/[\u201c\u201d]/g,'"').replace(/[\u2018\u2019]/g,"'");
+    const fb=getFB(STATE.config.lang);
+    try{
+        const m=c.match(/\{[\s\S]*\}/);
+        if(m){
+            const p=JSON.parse(m[0]);
+            if(p.score!==undefined&&p.comment&&String(p.comment).trim().length>=10)
+                return{score:clampScore(p.score),comment:String(p.comment).trim()};
+        }
+    }catch(e){}
+    try{
+        const sm=c.match(/"score"\s*:\s*(\d+)/);
+        const cm=c.match(/"comment"\s*:\s*"([\s\S]*?)"\s*\}/);
+        if(sm&&cm){
+            const co=cm[1].replace(/\\n/g,'\n').replace(/\\"/g,'"').trim();
+            if(co.length>=10)return{score:clampScore(parseInt(sm[1])),comment:co};
+        }
+    }catch(e){}
+    try{
+        const sm=c.match(/"score"\s*:\s*(\d+)/);
+        if(sm){
+            const sc=clampScore(parseInt(sm[1]));
+            const ci=c.indexOf('"comment"');
+            if(ci>=0){
+                let ac=c.substring(ci);
+                const ci2=ac.indexOf(':');
+                if(ci2>=0){
+                    ac=ac.substring(ci2+1).trim();
+                    if(ac.startsWith('"'))ac=ac.substring(1);
+                    ac=ac.replace(/"\s*\}\s*$/,'').replace(/"\s*$/,'').replace(/\}\s*$/,'').replace(/\\n/g,'\n').replace(/\\"/g,'"').trim();
+                    if(ac.length>=10)return{score:sc,comment:ac};
+                }
+            }
+            return{score:sc,comment:fb};
+        }
+    }catch(e){}
+    const sn=c.match(/\b(\d{1,3})\b/);
+    let co=c.replace(/[{}"]/g,'').replace(/score\s*:\s*\d+/gi,'').replace(/comment\s*:/gi,'').trim();
+    if(co.length<40)co=fb;
+    return{score:sn?clampScore(parseInt(sn[1])):50,comment:co};
+}
+
+let _scrollRAF=null;
+function scrollToBottom(){
+    if(_scrollRAF)return;
+    _scrollRAF=requestAnimationFrame(()=>{
+        const b=document.getElementById('chat-box');
+        b.scrollTop=b.scrollHeight;
+        _scrollRAF=null;
+    });
+}
+
+function setDock(h){const d=document.getElementById('dock');d.innerHTML=h;d.classList.add('active')}
+function showToast(msg){const el=document.getElementById('toast');el.innerText=msg;el.classList.add('show');clearTimeout(window._tt);window._tt=setTimeout(()=>el.classList.remove('show'),3000)}
+
+function showHistory(){document.getElementById('report-layer').classList.remove('active');document.getElementById('history-layer').style.display='flex';const c=document.getElementById('history-list');c.innerHTML='';if(!STATE.surveyHistory.length){c.innerHTML=`<div style="text-align:center;color:var(--text-sub);padding:40px;">${t('no_memo')}</div>`;return}STATE.surveyHistory.slice().reverse().forEach((h,i)=>{const idx=STATE.surveyHistory.length-1-i;const uid='h-'+idx+'-'+Date.now();const div=document.createElement('div');div.className='history-card';div.innerHTML=`<div class="h-meta"><div class="h-meta-left">${h.partnerAvatar?`<img class="h-avatar-tiny" id="${uid}" src="" style="display:none">`:''}<span style="font-size:13px;color:var(--text-sub);">${h.date} | ${h.partner}</span></div><div style="display:flex;gap:8px;align-items:center;">${h.compat!==undefined?`<span class="h-compat-badge">${h.compat}%</span>`:''}<span style="font-size:11px;color:#ff4d4d;cursor:pointer;" onclick="deleteHistory(${idx})">${t('del')}</span></div></div><div class="h-content">${h.summary}</div>`;c.appendChild(div);if(h.partnerAvatar)loadAvatarFromDB(uid,h.partnerAvatar)})}
+function deleteHistory(idx){if(!confirm(t('del')+'?'))return;STATE.surveyHistory.splice(idx,1);silentSave();showHistory()}
+</script>
+</body>
+</html>
